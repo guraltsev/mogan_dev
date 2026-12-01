@@ -11,8 +11,21 @@ need_mogan() {
   git -C "$MOGAN" rev-parse --git-dir >/dev/null 2>&1 || die "no Mogan clone in $MOGAN (see README.md, 'Setting up src/')"
 }
 
-need_xmake() {
-  command -v xmake >/dev/null || die "xmake not found; install it (Fedora: sudo dnf install xmake)"
+# Fedora packages a build needs from the system; xmake fetches Qt and the other libraries itself.
+# (Debian/Ubuntu: see src/devel/Develop_on_Linux.md.)
+FEDORA_BUILD_DEPS=(xmake gcc gcc-c++ make cmake ninja-build git curl unzip 7zip
+  libpng-devel freetype-devel fontconfig-devel mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel)
+
+# Stops with the install command for whatever build dependency is missing.
+need_build_deps() {
+  if command -v rpm >/dev/null && command -v dnf >/dev/null; then
+    local missing=() p
+    for p in "${FEDORA_BUILD_DEPS[@]}"; do rpm -q "$p" >/dev/null 2>&1 || missing+=("$p"); done
+    [ ${#missing[@]} -eq 0 ] || die "missing build dependencies; install them with:
+  sudo dnf install ${missing[*]}"
+  else
+    command -v xmake >/dev/null || die "xmake not found; install it and the build dependencies listed in src/devel/Develop_on_Linux.md"
+  fi
 }
 
 # Folder name of the worktree for a branch or commit: characters illegal in names become '-'.

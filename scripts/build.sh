@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-need_xmake
+need_build_deps
 [ -f "$checkout/xmake.lua" ] || die "not a Mogan checkout: $checkout"
 
 cd "$checkout"
