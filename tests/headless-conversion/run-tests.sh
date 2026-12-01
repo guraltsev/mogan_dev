@@ -3,13 +3,14 @@
 #
 #   ./run-tests.sh [--keep] [path/to/MoganSTEM.exe]
 #
-# Default executable: src/build/dist-releasedbg/bin/MoganSTEM.exe.
+# Default executable: on Linux scripts/mogan.sh (the releasedbg build of src/), on Windows
+# src/build/dist-releasedbg/bin/MoganSTEM.exe.
 # Converted files go to a temp dir that is deleted afterwards unless --keep.
 # Exit status 0 = all passed.  See README.md.
 
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$HERE/../../src" && pwd)"
+ROOT="$HERE/../../src"
 KEEP=0
 EXE=""
 for a in "$@"; do
@@ -18,7 +19,12 @@ for a in "$@"; do
     *) EXE="$a" ;;
   esac
 done
-EXE="${EXE:-$ROOT/build/dist-releasedbg/bin/MoganSTEM.exe}"
+if [ -z "$EXE" ]; then
+  case "$(uname -s)" in
+    Linux) EXE="$HERE/../../scripts/mogan.sh" ;;
+    *) EXE="$ROOT/build/dist-releasedbg/bin/MoganSTEM.exe" ;;
+  esac
+fi
 [ -x "$EXE" ] || { echo "executable not found: $EXE" >&2; exit 2; }
 
 # Windows-style paths for the native exe (Git Bash); fall back to plain paths.

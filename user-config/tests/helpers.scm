@@ -1,6 +1,6 @@
 ;; Shared helpers for the user-config tests. Loaded by each test-*.scm; the
-;; runner (run-tests.ps1) sets UC_TESTS to this folder.
-;; The tests exercise the INSTALLED config (%APPDATA%\moganlab), see README.md.
+;; runner (run-tests.sh or run-tests.ps1) sets UC_TESTS to this folder.
+;; The tests exercise the INSTALLED config (the user directory), see README.md.
 
 (import (liii check))
 (check-set-mode! 'report-failed)

@@ -3,7 +3,8 @@
 ```
 ./run-tests.sh [--keep] [path/to/MoganSTEM.exe]
 ```
-Run from Git Bash. Default executable:
+Run from bash on Linux or Git Bash on Windows. Default executable: on Linux
+`scripts/mogan.sh` (the releasedbg build of `src/`), on Windows
 `src/build/dist-releasedbg/bin/MoganSTEM.exe`. `--keep` leaves the converted
 files in a temp directory (path printed at the end). Exit status 0 = all passed.
 Takes about a minute (6 conversions, each starts Mogan).

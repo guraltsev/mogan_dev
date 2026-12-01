@@ -1,7 +1,7 @@
 # Scripts
 
-Helper scripts for building and testing Mogan (MoganSTEM) on Windows, working with temporary git
-worktrees, and exporting PR branches as patch files.
+Helper scripts for building and testing Mogan (MoganSTEM) on Linux (`*.sh`, `*.py`) and on Windows
+(`*.cmd`, `*.ps1`), working with temporary git worktrees, and exporting PR branches as patch files.
 
 Everything here assumes the layout of this repository (see `../README.md`):
 
@@ -14,7 +14,38 @@ mogan_dev\                    this repository (notes and scripts)
   worktrees\                  temporary Mogan worktrees (gitignored; made by the worktree-* scripts)
 ```
 
-## Quick reference
+## Linux
+
+| I want to...                                       | Run                                                       |
+|----------------------------------------------------|-----------------------------------------------------------|
+| Build `src/` (default `releasedbg`)                | `scripts/build.sh [release\|releasedbg\|debug] [--clean]` |
+| Run it (GUI, `-headless -c`, `-headless -x`)       | `scripts/mogan.sh [--isolated] [mogan args]`              |
+| Build another branch/commit beside main            | `scripts/worktree-add.sh <ref>` then `scripts/worktree-build.sh <ref>` |
+| Run that build                                     | `scripts/mogan.sh --checkout worktrees/<name> ...`        |
+| Throw a worktree away when done                    | `scripts/worktree-remove.sh <ref> [--force]`              |
+| Merge new upstream commits into main               | `scripts/sync-main.sh` (`know search "rolling fork"`)     |
+| Refresh the fork README section                    | `scripts/update-fork-readme.py [--commit]`                |
+| Delete branches whose PR upstream merged           | `scripts/prune-merged.sh` (dry run; `--apply`, `--remote`) |
+| Save `pr/*` branches as portable patch files       | `scripts/make-patches.sh [pr/<name>...]`                  |
+| Run the local conversion tests                     | `tests/headless-conversion/run-tests.sh`                  |
+| Run the user-config tests                          | `user-config/tests/run-tests.sh [--install]`              |
+
+- Prerequisites: xmake (Fedora: `sudo dnf install xmake`), gcc/g++, git, `gh` for the fork scripts.
+  The first `build.sh` downloads and builds Qt 6.8.3 and the other packages into `~/.xmake/packages`
+  (long, once per user); later builds and every worktree reuse them.
+- Unlike Windows there is no install step: `build.sh` leaves the binary at
+  `<checkout>/build/linux/<arch>/<mode>/moganstem`, and `mogan.sh` runs it with
+  `TEXMACS_PATH=<checkout>/TeXmacs`, so Scheme and style edits take effect on the next start without
+  rebuilding. `xmake run stem` and `xmake run <test>` work too (they set the same variable).
+- Console output can be captured normally (`scripts/mogan.sh -headless -x ... > log 2>&1`).
+- User directory `$TEXMACS_HOME_PATH` (default `~/.TeXmacs`), style cache
+  `$XDG_CACHE_HOME/<name>/<version>` (default `~/.cache/...`). `mogan.sh --isolated` gives both an
+  empty temporary folder.
+- `_lib.sh` holds the paths and helpers the scripts share.
+
+## Windows
+
+### Quick reference
 
 | I want to...                                       | Run                                                       |
 |----------------------------------------------------|-----------------------------------------------------------|
@@ -28,7 +59,7 @@ mogan_dev\                    this repository (notes and scripts)
 | Delete branches whose PR upstream merged           | `prune-merged.cmd` (dry run; `-Apply`, `-Remote`)         |
 | Save `pr/*` branches as portable patch files       | `bash scripts/make-patches.sh`                            |
 
-## General rules
+### General rules
 
 - **Run from PowerShell or cmd, not Git Bash.** The scripts find `src\` themselves, so the current folder does not matter. In Git Bash xmake picks the mingw
   platform and cannot find the Windows SDK. (`make-patches.sh` is the one exception: it is a bash
@@ -40,7 +71,7 @@ mogan_dev\                    this repository (notes and scripts)
 - Every `.cmd` is a thin wrapper that calls the matching `.ps1` (or `_build.cmd`) and forwards all
   arguments, so the `.cmd` form works from both cmd and PowerShell without execution-policy problems.
 
-## Prerequisites
+### Prerequisites
 
 - Visual Studio 2022 C++ toolchain, xmake, git.
 - Qt 6.8.3 (MSVC 2022 x64) at `%LOCALAPPDATA%\Qt\6.8.3\msvc2022_64`. If missing, the build prints the
@@ -52,7 +83,7 @@ mogan_dev\                    this repository (notes and scripts)
 
 ---
 
-## Building the Mogan clone (`src\`)
+## Windows: building the Mogan clone (`src\`)
 
 ### `build-release.cmd`
 Builds the **windowless release** and installs it to `src\build\dist-release`.
@@ -89,7 +120,7 @@ other mode's compiled objects. The optional third argument is the checkout to bu
 
 ---
 
-## Worktrees
+## Windows: worktrees
 
 Worktrees let you build a PR branch, an old commit, or a clean `upstream/main` baseline **beside**
 main without touching your main checkout. They are temporary: create, build, test, remove.
@@ -153,7 +184,7 @@ bash scripts/make-patches.sh pr/latex-matrix-envs
 
 ---
 
-## Troubleshooting
+## Windows: troubleshooting
 
 - **Build fails with stale or odd configuration:** the build scripts already force a clean
   reconfigure; if it persists, remove `build\windows\x64\<mode>` for that mode and rebuild.

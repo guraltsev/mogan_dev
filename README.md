@@ -10,7 +10,7 @@ sources themselves are a separate git clone in `src/`, which this repository ign
 |---|---|
 | `src/` | the Mogan clone (gitignored): the fork's `main` = upstream + my unmerged patches, `upstream-main`, `pr/*` |
 | `worktrees/` | temporary worktrees of `src/` (gitignored), made by `scripts/worktree-*.cmd` |
-| `scripts/` | build, worktree, fork-sync and patch-export scripts (Windows); see `scripts/README.md` |
+| `scripts/` | build, run, worktree, fork-sync and patch-export scripts for Linux (`.sh`, `.py`) and Windows (`.cmd`, `.ps1`); see `scripts/README.md` |
 | `changes/<name>/` | one directory per change (branch `pr/<name>`): PR text, bug report, dev notes, patch files; see `changes/README.md` |
 | `tests/` | local tests that drive a built Mogan (headless conversion, a perf document generator) |
 | `user-config/` | my Mogan user configuration (init file, packages, LaTeX style) and its tests; see `user-config/README.md` |
@@ -34,5 +34,8 @@ git -C src branch upstream-main upstream/main
 An existing Mogan checkout can be moved to `src/` instead; its own `.git/info/exclude` no longer needs a line for
 this repository.
 
-Then build with `scripts\build-release.cmd` or `scripts\build-releasedbg.cmd` from PowerShell
-(prerequisites in `_docs/windows-build-setup.md`).
+Then build and run it:
+
+- Linux: `scripts/build.sh` then `scripts/mogan.sh` (needs xmake; see `scripts/README.md`).
+- Windows: `scripts\build-release.cmd` or `scripts\build-releasedbg.cmd` from PowerShell (prerequisites in
+  `_docs/windows-build-setup.md`).

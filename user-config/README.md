@@ -3,11 +3,11 @@
 Personal Mogan customisations kept outside the Mogan sources. Each folder mirrors where its
 files go; copy them there and restart Mogan.
 
-| Here | Install to |
-|---|---|
-| `moganlab/progs/*.scm` | `%APPDATA%\moganlab\progs\` (a link to `C:\Users\guraltsev\Config\Mogan\progs`, so these may already be in place) |
-| `moganlab/packages/*.stem` | `%APPDATA%\moganlab\packages\` |
-| `tex/*.sty` | anywhere LaTeX finds it, e.g. next to the `.tex` file or `texmf/tex/latex/lga/` |
+| Here | Install to (Linux) | Install to (Windows) |
+|---|---|---|
+| `moganlab/progs/*.scm` | `~/.TeXmacs/progs/` (`$TEXMACS_HOME_PATH`) | `%APPDATA%\moganlab\progs\` (a link to `C:\Users\guraltsev\Config\Mogan\progs`, so these may already be in place) |
+| `moganlab/packages/*.stem` | `~/.TeXmacs/packages/` | `%APPDATA%\moganlab\packages\` |
+| `tex/*.sty` | anywhere LaTeX finds it, e.g. next to the `.tex` file or `texmf/tex/latex/lga/` | same |
 
 ## Contents
 
@@ -66,7 +66,14 @@ files go; copy them there and restart Mogan.
   `test-oper.scm`, `test-mathfonts.scm`, `test-accents.scm`, `test-clipboard.scm` (paste and copy of LaTeX snippets), `test-editor.scm`
   (typed `\name` commands and Alt+T);
   shared code in `helpers.scm`. Each covers import, export, the preamble definitions and comments,
-  that unused commands are not defined, and round trips. Run from PowerShell:
+  that unused commands are not defined, and round trips. Run on Linux:
+
+  ```
+  tests/run-tests.sh --install       # copy moganlab/* to ~/.TeXmacs first, then test
+  tests/run-tests.sh --name oper     # one suite; --exe <path> picks another Mogan
+  ```
+
+  or on Windows from PowerShell:
 
   ```
   .\tests\run-tests.ps1 -Install     # copy moganlab\* to %APPDATA%\moganlab first, then test
