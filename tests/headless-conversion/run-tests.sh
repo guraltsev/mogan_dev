@@ -3,13 +3,13 @@
 #
 #   ./run-tests.sh [--keep] [path/to/MoganSTEM.exe]
 #
-# Default executable: <mogan>/build/dist-releasedbg/bin/MoganSTEM.exe.
+# Default executable: src/build/dist-releasedbg/bin/MoganSTEM.exe.
 # Converted files go to a temp dir that is deleted afterwards unless --keep.
 # Exit status 0 = all passed.  See README.md.
 
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$HERE/../../.." && pwd)"
+ROOT="$(cd "$HERE/../../src" && pwd)"
 KEEP=0
 EXE=""
 for a in "$@"; do

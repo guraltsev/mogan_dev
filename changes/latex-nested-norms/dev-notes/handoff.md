@@ -7,8 +7,8 @@
 >   `latex-left-double-bar` (`c18646126`, maps `\|` to `||` in the `\left`/`\right` branch of
 >   `fromtex.cpp`; open item 1 below is DONE);
 > - both merged into `main` (`7c121f0dc`), pushed to `github` (branches and `main` match);
-> - PR/bug texts exist: `../changes/latex-nested-norms/{pr,bug}.md`,
->   `../changes/latex-left-double-bar/{pr,bug}.md`;
+> - PR/bug texts exist: `../../latex-nested-norms/{pr,bug}.md`,
+>   `../../latex-left-double-bar/{pr,bug}.md`;
 > - `tests/headless-conversion` was extended (norms fixtures; about 39 checks now);
 > - not checked by me: whether `gf fmt` (clang-format 19) was applied to those commits, and the
 >   remaining items 5 (Chinese UI string, other delimiters, a large real document).
@@ -102,7 +102,7 @@ Scope: only `bar {group} same-bar`. Other symmetric delimiters and N1 are unchan
 ## 4. Test results (debug-info build on Windows, after both changes)
 
 Fixtures (created with the Write tool; see the backslash trap below):
-`gu_mogan_build/tests/headless-conversion/fixtures/norms.tex` (N1-N4) and `norms.tm`
+`tests/headless-conversion/fixtures/norms.tex` (N1-N4) and `norms.tm`
 (nested, single, nested absolute values, sibling norms).
 
 Import (`MoganSTEM -headless -c norms.tex out.tmu`):
@@ -129,10 +129,10 @@ spaces around `{}` re-imports identically).
    wrong and not stable on re-import. Needs a rebuild and a check that `\left\Vert` still works.
 2. Create the branch and commit (see section 6). Format with `gf fmt`; remember clang-format 19
    vs 22 (the `operator tree ()` hunk in `edit_interface.cpp/.hpp` is an artifact, revert it).
-3. Add tests to `gu_mogan_build/tests/headless-conversion/run-tests.sh`: import N2 expecting the
+3. Add tests to `tests/headless-conversion/run-tests.sh`: import N2 expecting the
    substring `<around|\<\|\|\>|<around|\<\|\|\>|f`, export of `norms.tm` expecting
    `\| {\|f` and `| {|f|_q} |_p`, sibling/single unchanged, round trip stable.
-4. Write the PR text and a bug report in the style of `gu_mogan_build/changes/*/pr.md`
+4. Write the PR text and a bug report in the style of `changes/*/pr.md`
    (plain-language "What happened", cause, change, verification, "How this fix was made"
    section, and keep each text self-contained, no cross-references to other PRs).
    Mention the option name and that the importer rule covers only `bar {group} bar`.
@@ -154,21 +154,21 @@ spaces around `{}` re-imports identically).
   unchanged between `main` and `upstream/main`, so the edits carry over), commit, push to
   `github`, then merge into `main` with `--no-ff` like the others. Watch for the Windows
   "unable to unlink ... edit_interface.hpp" checkout error: restore with `git checkout -- <file>`.
-- Build: `cmd /c "gu_mogan_build\scripts\_build.cmd releasedbg dist-releasedbg"` from the repo
+- Build: `cmd /c "scripts\_build.cmd releasedbg dist-releasedbg"` from the repo
   root (PowerShell, not Git Bash; no running MoganSTEM from `build\dist-releasedbg`). About 2-3
   minutes. Result: `build\dist-releasedbg\bin\MoganSTEM.exe`. Scheme-only changes can be tested
   by copying the files into `build\dist-releasedbg\...` (same relative paths).
-- A clean upstream build exists in a git worktree `..\mogan-upstream-baseline`
+- A clean upstream build exists in a git worktree `..\mogan-upstream-baseline` (old layout)
   (`build\dist\bin\MoganSTEM.exe`; currently on branch `pr6-alone`). For baselines run it with
   isolated `LOCALAPPDATA` and `TEXMACS_HOME_PATH` (the style cache in
   `%LOCALAPPDATA%\moganlab\system\cache\<version>\` is shared by every build).
-- Local conversion tests: `gu_mogan_build/tests/headless-conversion/run-tests.sh` (31 checks, run
+- Local conversion tests: `tests/headless-conversion/run-tests.sh` (31 checks, run
   from Git Bash), README next to it.
 - Formatting: `gf` is installed; `clang-format` 22 from
   `/c/opt/msys/v20240918.l7/App/ucrt64/bin` (add to PATH). CI wants clang-format 19.1.x.
   Use `gf fmt --changed-since upstream/main` (it rewrites files even with `--check`).
 - PR conventions: titles `[NNNN] summary` (maintainers assign numbers), submission texts in
-  `gu_mogan_build/changes/`, commits end with
+  `changes/`, commits end with
   `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## 7. Gotchas learned the hard way

@@ -76,8 +76,6 @@ files go; copy them there and restart Mogan.
   The tests run against the installed config, so use `-Install` after editing files here.
   The clipboard suite tests the `latex-snippet` converters that copy and paste use; the system
   clipboard itself cannot be driven headless (`clipboard-set` ends the process).
-- `tests/7003-old-ltae-inrepo.scm.txt` - obsolete test from the first (in-repo, `ltae`) attempt;
-  kept for reference, not runnable as is.
 
 To add another construct like `lga`: write its `.stem` macro and `.sty`, add one registry line,
 restart Mogan.

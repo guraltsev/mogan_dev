@@ -33,5 +33,5 @@ same tests against the build without this patch fail 16 checks, all in
 - The `.pdf` branch and the `tex -> tmu` special branch were not touched.
 - An untitled buffer exported from Scheme (`buffer-export` on `(new-buffer)`)
   still printed `Error: bad format or data`; not part of the `-c` path, see
-  `../../../issues/headless-c-conversion-broken.md`.
+  `../../../_issues/02_headless-c-conversion.md`.
 - Formatted with `gf fmt` (additions only in the diff).

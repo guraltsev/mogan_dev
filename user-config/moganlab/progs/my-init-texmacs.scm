@@ -1,7 +1,7 @@
 ;; Mogan user keyboard bindings.
 ;; user-kbd-map / user-kbd-unmap register into the user layer: they always win
 ;; over built-in bindings, however late those are loaded (see
-;; gu_mogan_build/changes/user-keyboard-layer/dev-notes/03-user-kbd-map.md).  Keys are written as names
+;; changes/user-keyboard-layer/dev-notes/03-user-kbd-map.md).  Keys are written as names
 ;; (alpha, varepsilon, A-x ...), which also works through the fallback below;
 ;; a literal "α" is accepted by the real macro and means the same as "alpha".
 

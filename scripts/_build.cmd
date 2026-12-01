@@ -1,7 +1,7 @@
 @echo off
 rem Shared worker. Usage: _build.cmd <xmake-mode> <dist-folder-name> [checkout-dir]
-rem Example: _build.cmd release dist-release   -> <mogan>\build\dist-release
-rem Prereqs and gotchas: gu_mogan_build\_docs\windows-build-setup.md
+rem Example: _build.cmd release dist-release   -> src\build\dist-release
+rem Prereqs and gotchas: _docs\windows-build-setup.md
 rem Run from cmd or PowerShell, not Git Bash (xmake would pick mingw there).
 
 setlocal
@@ -10,9 +10,9 @@ set "DIST=%~2"
 if "%MODE%"=="" goto :usage
 if "%DIST%"=="" goto :usage
 
-rem Default checkout: scripts -> gu_mogan_build -> mogan. Override with arg 3 (worktrees).
+rem Default checkout: the Mogan clone in src\ next to scripts\. Override with arg 3 (worktrees).
 set "ROOT=%~3"
-if "%ROOT%"=="" set "ROOT=%~dp0..\.."
+if "%ROOT%"=="" set "ROOT=%~dp0..\src"
 pushd "%ROOT%" || exit /b 1
 
 set "QTDIR=%LOCALAPPDATA%\Qt\6.8.3\msvc2022_64"

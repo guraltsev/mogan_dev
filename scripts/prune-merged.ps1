@@ -4,8 +4,8 @@
 # Usage: .\prune-merged.ps1 [-Apply] [-Remote] [-Author guraltsev]
 param([switch]$Apply, [switch]$Remote, [string]$Author = 'guraltsev')
 $ErrorActionPreference = 'Stop'
-# gu_mogan_build has its own git repo; operate on the main checkout.
-Set-Location (Split-Path (Split-Path $PSScriptRoot))
+# Operate on the Mogan clone in src\ (this repository only holds notes and scripts).
+Set-Location (Join-Path (Split-Path $PSScriptRoot) 'src')
 $prs = gh pr list --repo MoganLab/mogan --author $Author --state merged --limit 100 --json number,headRefName,title | ConvertFrom-Json
 foreach ($pr in $prs) {
   $b = $pr.headRefName
