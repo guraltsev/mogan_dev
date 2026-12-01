@@ -1,1 +1,5 @@
 worktrees/
+
+# agenttools style:begin (managed by agenttools style)
+/.agents/.state/style/
+# agenttools style:end
