@@ -7,7 +7,7 @@ The directory name is the branch name without `pr/`.
 
 
 Status as of 2026-10-21. Base is `upstream-main` (= MoganLab/mogan `8161b11d4`); the fork's `main` contains
-every unmerged branch below (see `../.agents/knowledge/fork-workflow.md`). Each branch is one commit on `pr/<name>`
+every unmerged branch below (see the knowledge note on the rolling fork, `know search "rolling fork"`). Each branch is one commit on `pr/<name>`
 and applies cleanly to the current `upstream-main` (checked with `git merge-tree`). The PR column is the number the
 PR text was written under, not the GitHub number.
 
@@ -121,9 +121,9 @@ applies to, so it can be applied or ported after the branch is deleted.
 - `dev-notes/`: the notes written while each change was developed, kept as written (from the former
   `patches/` series; file names such as `05-debounce-toolbar-refresh.md` are the old step folders).
   `delay-toolbar-refresh` also covers old step 12, `headless-convert` old step 11, `amsmath-aligned-gathered` old
-  steps 1, 6 and 7. `_old-patch-series/` holds the READMEs of the two superseded series (old step -> PR table).
+  steps 1, 6 and 7. The READMEs of the two superseded series (old step -> PR table) are in the git history of this repository.
 - `user-keyboard-layer/USAGE.md` and `examples/`: how to use `user-kbd-map`.
 - `delay-toolbar-refresh/probe-focus-icons.scm`: headless probe for the focus-bar icons.
 - `unapplied-qt-unicode-key-input/`: a patch that was written but deliberately not made a PR (no
   reproducible case needs it); its `patches/` has the file. Apply with `git am` if a case turns up.
-- The old step 8 (`gf fmt` notes) is now `../.agents/knowledge/formatting-gf-fmt.md`.
+- The old step 8 (`gf fmt` notes) is now the knowledge note on clang-format 19 (`know search "gf fmt"`).

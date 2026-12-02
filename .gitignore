@@ -1,4 +1,6 @@
-worktrees/
+# The Mogan clone and its temporary worktrees (see README.md)
+/src/
+/worktrees/
 
 # agenttools style:begin (managed by agenttools style)
 /.agents/.state/style/

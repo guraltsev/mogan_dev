@@ -6,8 +6,8 @@
 # one of your PRs differently), then git commit. Does not push; push main and upstream-main yourself.
 # Usage: .\sync-main.ps1
 $ErrorActionPreference = 'Stop'
-# gu_mogan_build has its own git repo; operate on the main checkout.
-Set-Location (Split-Path (Split-Path $PSScriptRoot))
+# Operate on the Mogan clone in src\ (this repository only holds notes and scripts).
+Set-Location (Join-Path (Split-Path $PSScriptRoot) 'src')
 if (git status --porcelain --untracked-files=no) { throw "Working tree is not clean." }
 if ((git branch --show-current) -ne 'main') { throw "Switch to main first." }
 

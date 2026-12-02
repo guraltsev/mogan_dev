@@ -39,7 +39,7 @@ The old `dist-release` build (no patches 6/7) left `gathered` as
 
 ## Caveats
 - Test input must really contain `\\`. Files written with shell heredocs/`printf`
-  lost one backslash in this environment (see `../../../issues/`); use the Write
+  lost one backslash in this environment (see `../../../_issues/02_headless-c-conversion.md`); use the Write
   tool and check with `od -c`.
 - Only the import direction was changed; no round-trip file comparison was run
   (export of `gathered` was checked in patch 6, import here).

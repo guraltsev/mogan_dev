@@ -1,20 +1,53 @@
 # Scripts
 
-Helper scripts for building and testing Mogan (MoganSTEM) on Windows, working with temporary git
-worktrees, and exporting PR branches as patch files.
+Helper scripts for building and testing Mogan (MoganSTEM) on Linux (`*.sh`, `*.py`) and on Windows
+(`*.cmd`, `*.ps1`), working with temporary git worktrees, and exporting PR branches as patch files.
 
-Everything here assumes this layout:
+Everything here assumes the layout of this repository (see `../README.md`):
 
 ```
-<mogan>\                      main checkout (the only permanent one)
-  build\                      build output of the main checkout
-  gu_mogan_build\
-    scripts\                  <- you are here
-    worktrees\                temporary worktrees (created by the worktree-* scripts)
-    changes\<name>\           per-change notes; patches\ is written by make-patches.sh
+mogan_dev\                    this repository (notes and scripts)
+  scripts\                    <- you are here
+  changes\<name>\             per-change notes; patches\ is written by make-patches.sh
+  src\                        the Mogan clone (gitignored; the only permanent checkout)
+    build\                    its build output
+  worktrees\                  temporary Mogan worktrees (gitignored; made by the worktree-* scripts)
 ```
 
-## Quick reference
+## Linux
+
+| I want to...                                       | Run                                                       |
+|----------------------------------------------------|-----------------------------------------------------------|
+| Build `src/` (default `releasedbg`)                | `scripts/build.sh [release\|releasedbg\|debug] [--clean]` |
+| Run it (GUI, `-headless -c`, `-headless -x`)       | `scripts/mogan.sh [--isolated] [mogan args]`              |
+| Build another branch/commit beside main            | `scripts/worktree-add.sh <ref>` then `scripts/worktree-build.sh <ref>` |
+| Run that build                                     | `scripts/mogan.sh --checkout worktrees/<name> ...`        |
+| Throw a worktree away when done                    | `scripts/worktree-remove.sh <ref> [--force]`              |
+| Merge new upstream commits into main               | `scripts/sync-main.sh` (`know search "rolling fork"`)     |
+| Refresh the fork README section                    | `scripts/update-fork-readme.py [--commit]`                |
+| Delete branches whose PR upstream merged           | `scripts/prune-merged.sh` (dry run; `--apply`, `--remote`) |
+| Save `pr/*` branches as portable patch files       | `scripts/make-patches.sh [pr/<name>...]`                  |
+| Run the local conversion tests                     | `tests/headless-conversion/run-tests.sh`                  |
+| Run the user-config tests                          | `user-config/tests/run-tests.sh [--install]`              |
+
+- Prerequisites: xmake, a C++ toolchain and a few system libraries. On Fedora `build.sh` checks them
+  (list in `_lib.sh`, `FEDORA_BUILD_DEPS`) and prints the `sudo dnf install ...` line for what is missing;
+  elsewhere see `src/devel/Develop_on_Linux.md`. The fork scripts need `gh`, logged in.
+  The first `build.sh` downloads and builds Qt 6.8.3 and the other packages into `~/.xmake/packages`
+  (long, once per user); later builds and every worktree reuse them.
+- Unlike Windows there is no install step: `build.sh` leaves the binary at
+  `<checkout>/build/linux/<arch>/<mode>/moganstem`, and `mogan.sh` runs it with
+  `TEXMACS_PATH=<checkout>/TeXmacs`, so Scheme and style edits take effect on the next start without
+  rebuilding. `xmake run stem` and `xmake run <test>` work too (they set the same variable).
+- Console output can be captured normally (`scripts/mogan.sh -headless -x ... > log 2>&1`).
+- User directory `$TEXMACS_HOME_PATH` (default `~/.TeXmacs`), style cache
+  `$XDG_CACHE_HOME/<name>/<version>` (default `~/.cache/...`). `mogan.sh --isolated` gives both an
+  empty temporary folder.
+- `_lib.sh` holds the paths and helpers the scripts share.
+
+## Windows
+
+### Quick reference
 
 | I want to...                                       | Run                                                       |
 |----------------------------------------------------|-----------------------------------------------------------|
@@ -23,14 +56,14 @@ Everything here assumes this layout:
 | Only configure xmake, no build                     | `configure.cmd`                                           |
 | Build another branch/commit beside main            | `worktree-add.cmd <ref>` then `worktree-build.cmd <ref>`  |
 | Throw a worktree away when done                    | `worktree-remove.cmd <ref>`                               |
-| Merge new upstream commits into main            | `sync-main.cmd` (see `.agents/knowledge/fork-workflow.md`) |
+| Merge new upstream commits into main            | `sync-main.cmd` (`know search "rolling fork"`) |
 | Refresh the fork README section                   | `update-fork-readme.cmd [-Commit]`                        |
 | Delete branches whose PR upstream merged           | `prune-merged.cmd` (dry run; `-Apply`, `-Remote`)         |
 | Save `pr/*` branches as portable patch files       | `bash scripts/make-patches.sh`                            |
 
-## General rules
+### General rules
 
-- **Run from PowerShell or cmd at the repo root, not Git Bash.** In Git Bash xmake picks the mingw
+- **Run from PowerShell or cmd, not Git Bash.** The scripts find `src\` themselves, so the current folder does not matter. In Git Bash xmake picks the mingw
   platform and cannot find the Windows SDK. (`make-patches.sh` is the one exception: it is a bash
   script and needs Git Bash.)
 - **Do not use `xmake b stem` / `xmake r <test>` directly.** `xmake b stem` only fills
@@ -40,7 +73,7 @@ Everything here assumes this layout:
 - Every `.cmd` is a thin wrapper that calls the matching `.ps1` (or `_build.cmd`) and forwards all
   arguments, so the `.cmd` form works from both cmd and PowerShell without execution-policy problems.
 
-## Prerequisites
+### Prerequisites
 
 - Visual Studio 2022 C++ toolchain, xmake, git.
 - Qt 6.8.3 (MSVC 2022 x64) at `%LOCALAPPDATA%\Qt\6.8.3\msvc2022_64`. If missing, the build prints the
@@ -48,20 +81,20 @@ Everything here assumes this layout:
   ```
   aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qtnetworkauth qtlottie -O "%LOCALAPPDATA%\Qt"
   ```
-- Further setup notes and gotchas: `gu_mogan_build\_docs\windows-build-setup.md`.
+- Further setup notes and gotchas: `_docs\windows-build-setup.md`.
 
 ---
 
-## Building the main checkout
+## Windows: building the Mogan clone (`src\`)
 
 ### `build-release.cmd`
-Builds the **windowless release** and installs it to `<mogan>\build\dist-release`.
-Run the result with `build\dist-release\bin\MoganSTEM.exe`. Use this for day-to-day use and for
+Builds the **windowless release** and installs it to `src\build\dist-release`.
+Run the result with `src\build\dist-release\bin\MoganSTEM.exe`. Use this for day-to-day use and for
 checking behaviour as a user would see it.
 
 ### `build-releasedbg.cmd`
 Builds **release with debug info** (a console window shows logs) into
-`<mogan>\build\dist-releasedbg`. Use this when you need log output or want to attach a debugger.
+`src\build\dist-releasedbg`. Use this when you need log output or want to attach a debugger.
 Console output is also what integration tests use to report results.
 
 Both scripts end with `pause` so the window stays open to show success or errors, and return the
@@ -84,17 +117,17 @@ _build.cmd releasedbg dist-releasedbg
 It (1) checks Qt is installed, (2) runs `xmake f` for the given mode, (3) runs `xmake build stem`,
 (4) runs `xmake install` into `<checkout>\build\<dist-folder-name>`. Each mode keeps its own object
 directory, so switching between `release` and `releasedbg` reconfigures but does not throw away the
-other mode's compiled objects. The optional third argument is the checkout to build (defaults to the
-main checkout); the worktree scripts use it.
+other mode's compiled objects. The optional third argument is the checkout to build (defaults to
+`src\`); the worktree scripts use it.
 
 ---
 
-## Worktrees
+## Windows: worktrees
 
 Worktrees let you build a PR branch, an old commit, or a clean `upstream/main` baseline **beside**
 main without touching your main checkout. They are temporary: create, build, test, remove.
 
-**All worktrees live in `gu_mogan_build\worktrees\<ref>`** and nowhere else; the scripts refuse to
+**All worktrees live in `worktrees\<ref>`** and nowhere else; the scripts refuse to
 operate on worktrees outside that folder (including the main checkout). `<ref>` is a branch name or
 a commit id; characters illegal in folder names (`/ : * ? " < > |` and spaces) become `-`.
 
@@ -116,15 +149,15 @@ discards them). The shared-packages junction is unlinked first, so main's packag
 ### `_wt.ps1` (internal)
 Shared helpers dot-sourced by the three scripts above: computes the worktree root and path for a ref
 (`Get-WtPath`) and finds the existing worktree for a branch or commit (`Find-Worktree`), restricted
-to `gu_mogan_build\worktrees`.
+to `worktrees\`.
 
 ### Typical session
 
 ```powershell
-.\gu_mogan_build\scripts\worktree-add.cmd pr/latex-matrix-envs
-.\gu_mogan_build\scripts\worktree-build.cmd pr/latex-matrix-envs releasedbg
-# test: <repo>\gu_mogan_build\worktrees\pr-latex-matrix-envs\build\dist-releasedbg\bin\MoganSTEM.exe
-.\gu_mogan_build\scripts\worktree-remove.cmd pr/latex-matrix-envs
+.\scripts\worktree-add.cmd pr/latex-matrix-envs
+.\scripts\worktree-build.cmd pr/latex-matrix-envs releasedbg
+# test: worktrees\pr-latex-matrix-envs\build\dist-releasedbg\bin\MoganSTEM.exe
+.\scripts\worktree-remove.cmd pr/latex-matrix-envs
 ```
 
 ---
@@ -136,7 +169,7 @@ Snapshots `pr/*` branches as `git format-patch` series so the work survives if a
 and can be ported to a different upstream commit. With no arguments it processes every local
 `pr/*` branch.
 
-- Output goes to `gu_mogan_build/changes/<name>/patches/` (`<name>` = branch name without `pr/`).
+- Output goes to `changes/<name>/patches/` (`<name>` = branch name without `pr/`).
   That directory **must already exist** (create `changes/<name>/` with its `pr.md`/`bug.md` first),
   otherwise the script stops with an error.
 - Patches are generated from the merge base with `$BASE` (default `upstream/main`; override with
@@ -147,13 +180,13 @@ and can be ported to a different upstream commit. With no arguments it processes
   re-run the script after the branch changes.
 
 ```bash
-bash gu_mogan_build/scripts/make-patches.sh                 # all pr/* branches
-bash gu_mogan_build/scripts/make-patches.sh pr/latex-matrix-envs
+bash scripts/make-patches.sh                 # all pr/* branches
+bash scripts/make-patches.sh pr/latex-matrix-envs
 ```
 
 ---
 
-## Troubleshooting
+## Windows: troubleshooting
 
 - **Build fails with stale or odd configuration:** the build scripts already force a clean
   reconfigure; if it persists, remove `build\windows\x64\<mode>` for that mode and rebuild.

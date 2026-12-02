@@ -1,10 +1,11 @@
 # Shared helpers for worktree-*.ps1. Dot-source: . "$PSScriptRoot\_wt.ps1"
 $ErrorActionPreference = 'Continue'  # git writes progress to stderr; failures are checked via $LASTEXITCODE
-$MainRepo = (Split-Path $PSScriptRoot -Parent | Split-Path -Parent)
+$Root = Split-Path $PSScriptRoot -Parent
+$MainRepo = Join-Path $Root 'src'   # the Mogan clone
 Set-Location $MainRepo
 
-# All worktrees live in <mogan>\gu_mogan_build\worktrees; nothing outside it is ever created or touched.
-$WtRoot = Join-Path $MainRepo 'gu_mogan_build\worktrees'
+# All worktrees live in worktrees\ next to src\; nothing outside it is ever created or touched.
+$WtRoot = Join-Path $Root 'worktrees'
 
 function Get-WtPath([string]$Ref) {
   $name = ($Ref -replace '[\/:*?"<>| ]', '-')

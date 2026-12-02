@@ -3,8 +3,9 @@
 ```
 ./run-tests.sh [--keep] [path/to/MoganSTEM.exe]
 ```
-Run from Git Bash. Default executable:
-`<mogan>/build/dist-releasedbg/bin/MoganSTEM.exe`. `--keep` leaves the converted
+Run from bash on Linux or Git Bash on Windows. Default executable: on Linux
+`scripts/mogan.sh` (the releasedbg build of `src/`), on Windows
+`src/build/dist-releasedbg/bin/MoganSTEM.exe`. `--keep` leaves the converted
 files in a temp directory (path printed at the end). Exit status 0 = all passed.
 Takes about a minute (6 conversions, each starts Mogan).
 
@@ -27,7 +28,7 @@ Takes about a minute (6 conversions, each starts Mogan).
 **Never create `.tex` fixtures with shell heredocs or `printf`.** In this
 environment they lost one backslash of every `\\`. A backslash-space is TeX's
 control space, so rows did not split and the importer produced `*` instead. That
-once looked like an importer bug (see `../../issues/headless-c-conversion-broken.md`).
+once looked like an importer bug (see `../../_issues/02_headless-c-conversion.md`).
 Use an editor / the Write tool. `run-tests.sh` refuses to run when
 `fixtures/blocks.tex` contains no `\\`.
 

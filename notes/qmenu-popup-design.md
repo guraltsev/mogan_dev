@@ -156,7 +156,7 @@ still processed by the editor. Accept in the first version and measure.
 
 ## 8. Delivery
 
-Local patch first (a commit series on `upstream/main` in `gu_mogan_build/patches/`), upstream
+Local patch first (a `pr/*` branch on `upstream-main` with its record in `changes/`), upstream
 afterwards. **Two commits**: (1) the core (new method, glue entry, the Scheme wrapper and its
 tests), which changes no existing menu code; (2) letter selection (8b), which can be dropped
 or reviewed on its own. Nothing personal goes into the patch: the Ctrl+Shift+C binding and the

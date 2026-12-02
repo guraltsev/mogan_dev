@@ -1,4 +1,4 @@
-# Create a worktree for a branch or commit at gu_mogan_build\worktrees\<ref>.
+# Create a worktree for a branch or commit at worktrees\<ref>.
 # Usage: .\worktree-add.ps1 <branch-or-commit>   (run from PowerShell)
 param([Parameter(Mandatory)][string]$Ref)
 . "$PSScriptRoot\_wt.ps1"

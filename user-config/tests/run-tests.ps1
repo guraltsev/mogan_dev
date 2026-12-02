@@ -1,7 +1,7 @@
 # Runs every test-*.scm in this folder headless against the INSTALLED user config
 # (%APPDATA%\moganlab), using a Mogan dist build.
 #
-#   .\run-tests.ps1                    all tests, dist-releasedbg of the main checkout
+#   .\run-tests.ps1                    all tests, dist-releasedbg of the Mogan clone in src\
 #   .\run-tests.ps1 -Install           copy ..\moganlab\* to %APPDATA%\moganlab first
 #   .\run-tests.ps1 -Name oper,lga     only test-oper.scm and test-lga.scm
 #   .\run-tests.ps1 -Exe <path>        another MoganSTEM.exe
@@ -16,7 +16,7 @@ param(
 
 $tests = $PSScriptRoot
 if (-not $Exe) {
-  $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+  $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\src')).Path
   $Exe = Join-Path $repo 'build\dist-releasedbg\bin\MoganSTEM.exe'
 }
 if (-not (Test-Path $Exe)) { Write-Error "Mogan executable not found: $Exe"; exit 2 }
