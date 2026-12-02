@@ -13,8 +13,9 @@ need_mogan() {
 
 # Fedora packages a build needs from the system; xmake fetches Qt and the other libraries itself.
 # (Debian/Ubuntu: see src/devel/Develop_on_Linux.md.)
+# python3-devel: xmake installs aqt (the Qt downloader) with pip, which compiles C extensions.
 FEDORA_BUILD_DEPS=(xmake gcc gcc-c++ make cmake ninja-build git curl unzip 7zip
-  libpng-devel freetype-devel fontconfig-devel mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel)
+  python3-devel libpng-devel freetype-devel fontconfig-devel mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel)
 
 # Stops with the install command for whatever build dependency is missing.
 need_build_deps() {
