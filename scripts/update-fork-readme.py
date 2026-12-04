@@ -4,9 +4,9 @@
 The section says which upstream commit the build is based on and which patches (pr/* branches not
 merged upstream) are applied on top. It lives between the BEGIN/END markers and is inserted at the
 top if they are missing; the rest of README.md is left untouched. Run on branch main, after
-sync-main / prune-merged. Same output as update-fork-readme.ps1.
+sync-main / prune-merged. Run it as `mogan.py fork-readme`.
 
-    scripts/update-fork-readme.py [--commit] [--author NAME] [--fork-url URL]
+    mogan.py fork-readme [--commit] [--author NAME] [--fork-url URL]
 
 --commit makes a commit of README.md only.
 """
