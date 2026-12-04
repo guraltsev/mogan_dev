@@ -1,7 +1,8 @@
 # The Mogan clone and its temporary worktrees (see README.md)
 /src/
 /worktrees/
-
+**/__pycache__/
 # agenttools style:begin (managed by agenttools style)
 /.agents/.state/style/
 # agenttools style:end
+
