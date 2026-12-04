@@ -30,8 +30,8 @@ def sync_main():
     print(f"Merging {behind} upstream commit(s) into main...")
     # A conflict leaves the merge open for the user; that is the intended stop, not an error to hide.
     if not git_ok("merge", "upstream-main", "-m", "Merge upstream-main into main"):
-        raise ToolError("conflicts. Resolve, git add, git commit. Then run: mogan.py prune-merged")
-    print("\nDone. Next: mogan.py prune-merged, mogan.py fork-readme --commit, build/test, "
+        raise ToolError("conflicts. Resolve, git add, git commit. Then run: mogan_dev prune-merged")
+    print("\nDone. Next: mogan_dev prune-merged, mogan_dev fork-readme --commit, build/test, "
           "then push main and upstream-main to the fork.")
 
 

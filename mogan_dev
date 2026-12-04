@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""mogan.py: build, run and maintain Mogan STEM (the clone in src/) on Linux and Windows.
+"""mogan_dev: build, run and maintain Mogan STEM (the clone in src/) on Linux and Windows.
 
 Where it sits: the one entry point of this repository; the commands live in scripts/mogan_dev/.
 
-    mogan.py build [MODE] [--clean] [--checkout DIR] [--no-fedora-patch]
-    mogan.py run [--mode MODE] [--checkout DIR] [--isolated] [--] [MOGAN ARGUMENTS...]
-    mogan.py configure                          (Windows: configure src/ only)
-    mogan.py worktree add REF | build REF [MODE] [--clean] [--no-fedora-patch] | remove REF [--force]
-    mogan.py sync-main
-    mogan.py prune-merged [--apply] [--remote] [--author NAME]
-    mogan.py fork-readme [--commit]
-    mogan.py make-patches [--base REF] [BRANCH...]
+    mogan_dev build [MODE] [--clean] [--checkout DIR] [--no-fedora-patch]
+    mogan_dev run [--mode MODE] [--checkout DIR] [--isolated] [--] [MOGAN ARGUMENTS...]
+    mogan_dev configure                          (Windows: configure src/ only)
+    mogan_dev worktree add REF | build REF [MODE] [--clean] [--no-fedora-patch] | remove REF [--force]
+    mogan_dev sync-main
+    mogan_dev prune-merged [--apply] [--remote] [--author NAME]
+    mogan_dev fork-readme [--commit]
+    mogan_dev make-patches [--base REF] [BRANCH...]
 
 MODE is release, releasedbg (default on Linux) or debug (Linux only); on Windows the default is release.
-Run `mogan.py COMMAND --help` for the options of a command; scripts/README.md has the overview.
+Run `mogan_dev COMMAND --help` for the options of a command; scripts/README.md has the overview.
 """
 import argparse
 import subprocess
@@ -36,12 +36,15 @@ def main(argv):
     # confuse argparse, so it is parsed by hand before argparse sees the line.
     try:
         if argv and argv[0] == "run":
+            if len(argv) > 1 and argv[1] in ("-h", "--help"):
+                print(RUN_HELP, end="")
+                return 0
             return _run_command(argv[1:])
         args = _parser().parse_args(argv)
         _dispatch(args)
         return 0
     except ToolError as error:
-        print(f"mogan.py: {error}", file=sys.stderr)
+        print(f"mogan_dev: {error}", file=sys.stderr)
         return 1
 
 
@@ -87,42 +90,91 @@ def _run_command(argv):
     return run_mogan(argv, mode, checkout, isolated)
 
 
+RUN_HELP = """usage: mogan_dev run [--mode MODE] [--checkout DIR] [--isolated] [--] [MOGAN ARGUMENTS...]
+
+Start the Mogan built by `mogan_dev build`. Everything after the options below is handed to Mogan itself
+(for example `-headless -x "(display 1)"`), so Mogan's own options need no `--`.
+
+  --mode MODE      which build to start: release, releasedbg (default on Linux), debug (Linux only)
+  --checkout DIR   start the build of another checkout, for example worktrees/<name> (default: src/)
+  --isolated       use an empty user directory and style cache for this run (deleted afterwards)
+  --               end of options; the rest goes to Mogan
+
+On Linux Mogan reads its data from <checkout>/TeXmacs, so Scheme and style edits need no rebuild.
+"""
+
+EPILOG = """Typical session:
+  mogan_dev sync-main            take in new upstream commits (on branch main of src/)
+  mogan_dev prune-merged         list branches whose PR upstream has merged; add --apply to delete them
+  mogan_dev fork-readme --commit refresh the patch table in src/README.md and commit it
+  mogan_dev build && mogan_dev run
+
+`mogan_dev COMMAND --help` explains one command; scripts/README.md has the overview."""
+
+
 def _parser():
     """The argparse parser of every command except `run`."""
-    parser = argparse.ArgumentParser(prog="mogan.py", description=__doc__.splitlines()[0])
-    commands = parser.add_subparsers(dest="command", required=True)
+    plain = argparse.RawDescriptionHelpFormatter
+    parser = argparse.ArgumentParser(prog="mogan_dev", formatter_class=plain, epilog=EPILOG,
+                                     description="Build, run and maintain Mogan STEM: the clone in src/ with my patches, "
+                                                 "on Linux and Windows. Commands:")
+    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND", title="commands")
 
-    build_cmd = commands.add_parser("build", help="build a checkout with xmake")
-    build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE)
+    def command(name, summary, details):
+        """Adds a command whose one-line summary shows in the list and whose details show in `COMMAND --help`."""
+        return commands.add_parser(name, help=summary, description=f"{summary}.\n\n{details}", formatter_class=plain)
+
+    build_cmd = command("build", "build a checkout with xmake",
+                        "Linux: leaves the program in <checkout>/build/linux/<arch>/<mode>/moganstem. On Fedora it first checks "
+                        "the system packages\nand applies changes/linux-system-qt/ (build against the system Qt).\n"
+                        "Windows: installs into <checkout>\\build\\dist-<mode>. Logs go to .temp/xmake/build.log.")
+    build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE, help="release, releasedbg or debug (Linux only) "
+                           f"(default: {DEFAULT_MODE})")
     build_cmd.add_argument("--clean", action="store_true", help="force a full reconfigure (Linux)")
     build_cmd.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
     build_cmd.add_argument("--no-fedora-patch", action="store_true", help="do not apply changes/linux-system-qt/")
 
-    commands.add_parser("run", help="start the built Mogan (see the top of this file)")
-    commands.add_parser("configure", help="Windows: configure src/ without building")
+    command("run", "start the built Mogan", RUN_HELP)
+    command("configure", "Windows only: configure src/ without building", "Runs xmake's configure step and stops; "
+            "`build` configures by itself, so this is rarely needed.")
 
-    worktree = commands.add_parser("worktree", help="temporary worktrees of src/ in worktrees/")
-    actions = worktree.add_subparsers(dest="action", required=True)
-    actions.add_parser("add", help="create the worktree of a branch or commit").add_argument("ref")
+    worktree = command("worktree", "temporary worktrees of src/ in worktrees/",
+                       "A worktree is a second checkout of one branch or commit of src/, to build and test beside main "
+                       "without touching it.\nThey live in worktrees/<ref> and are thrown away when done.")
+    actions = worktree.add_subparsers(dest="action", required=True, metavar="ACTION")
+    actions.add_parser("add", help="create the worktree of a branch or commit").add_argument("ref", help="branch or commit")
     wt_build = actions.add_parser("build", help="build a worktree")
-    wt_build.add_argument("ref")
-    wt_build.add_argument("mode", nargs="?", default=DEFAULT_MODE)
-    wt_build.add_argument("--clean", action="store_true")
-    wt_build.add_argument("--no-fedora-patch", action="store_true")
-    wt_remove = actions.add_parser("remove", help="delete a worktree (the branch stays)")
-    wt_remove.add_argument("ref")
+    wt_build.add_argument("ref", help="branch or commit given to `worktree add`")
+    wt_build.add_argument("mode", nargs="?", default=DEFAULT_MODE, help=f"(default: {DEFAULT_MODE})")
+    wt_build.add_argument("--clean", action="store_true", help="force a full reconfigure (Linux)")
+    wt_build.add_argument("--no-fedora-patch", action="store_true", help="do not apply changes/linux-system-qt/")
+    wt_remove = actions.add_parser("remove", help="delete a worktree and its build output (the branch stays)")
+    wt_remove.add_argument("ref", help="branch or commit given to `worktree add`")
     wt_remove.add_argument("--force", action="store_true", help="discard uncommitted changes")
 
-    commands.add_parser("sync-main", help="merge upstream into the fork's main")
-    prune = commands.add_parser("prune-merged", help="delete pr/* branches that upstream merged")
-    prune.add_argument("--apply", action="store_true", help="delete (default: dry run)")
-    prune.add_argument("--remote", action="store_true", help="also delete the fork's copies")
-    prune.add_argument("--author", default="guraltsev")
-    readme = commands.add_parser("fork-readme", help="regenerate the fork section of src/README.md")
-    readme.add_argument("rest", nargs=argparse.REMAINDER, help="passed to scripts/update-fork-readme.py")
-    patches = commands.add_parser("make-patches", help="export pr/* branches into changes/<name>/patches/")
-    patches.add_argument("--base", default="upstream/main", help="branch the PRs are meant for")
-    patches.add_argument("branches", nargs="*")
+    command("sync-main", "merge new upstream commits into the fork's main",
+            "Fetches upstream, moves the mirror branch upstream-main to upstream/main, and merges it into main with a "
+            "merge commit.\nHistory only grows; nothing is rewritten. Run in src/ on branch main with a clean tree.\n"
+            "On a conflict it stops with the merge open: resolve, `git add`, `git commit`.\nIt pushes nothing.")
+    prune = command("prune-merged", "list (or delete) local pr/* branches whose PR upstream has merged",
+                    "Asks GitHub (needs `gh`, logged in) which of your PRs to MoganLab/mogan were merged, and lists the "
+                    "local branches of them.\nUpstream squashes PRs, so git cannot tell by itself. Deleting is safe for main: "
+                    "the content is already in it.\nWithout --apply it only lists.")
+    prune.add_argument("--apply", action="store_true", help="delete the local branches (default: only list)")
+    prune.add_argument("--remote", action="store_true", help="with --apply: also delete the copies on the fork (github/)")
+    prune.add_argument("--author", default="guraltsev", help="GitHub user whose PRs count (default: %(default)s)")
+    readme = command("fork-readme", "regenerate the fork section at the top of src/README.md",
+                     "Writes which upstream commit the fork is based on and a table of the patches (pr/* branches in main), "
+                     "with their PR status from GitHub (needs `gh`).\nRun on main after sync-main and prune-merged. "
+                     "Options go to scripts/update-fork-readme.py:\n  --commit   also commit README.md\n"
+                     "  --author NAME, --fork-url URL")
+    readme.add_argument("rest", nargs=argparse.REMAINDER, help="options for update-fork-readme.py")
+    patches = command("make-patches", "save pr/* branches as patch files",
+                      "Writes each branch as a `git format-patch` series into changes/<name>/patches/ with a README that "
+                      "records the upstream\ncommit it applies to, so the work survives if the branch is deleted. changes/<name>/ "
+                      "must exist already.\nWith no BRANCH, every local pr/* branch is exported.")
+    patches.add_argument("--base", default="upstream/main", help="branch the PRs are meant for (default: %(default)s)")
+    patches.add_argument("branches", nargs="*", metavar="BRANCH", help="e.g. pr/fix-x")
     return parser
 
 
