@@ -11,11 +11,29 @@ need_mogan() {
   git -C "$MOGAN" rev-parse --git-dir >/dev/null 2>&1 || die "no Mogan clone in $MOGAN (see README.md, 'Setting up src/')"
 }
 
-# Fedora packages a build needs from the system; xmake fetches Qt and the other libraries itself.
+# Fedora packages a build needs from the system; xmake fetches the other libraries itself.
 # (Debian/Ubuntu: see src/devel/Develop_on_Linux.md.)
-# python3-devel: xmake installs aqt (the Qt downloader) with pip, which compiles C extensions.
+# Qt comes from the system (the change in changes/linux-system-qt/): xmake's own Qt 6.8.3 download fails on
+# Fedora 45, where the system qmake 6.11 runs against the downloaded libraries.
+#   qt6-qtbase-private-devel: the QWK window frame uses Qt private headers.
+#   qt6-qtsvg-devel, qt6-qtnetworkauth-devel, qt6-qtdeclarative-devel: QtSvg, QtNetworkAuth, QtQml/QtQuick.
+#   harfbuzz-devel: libmupdf.a needs it, and Qt no longer brings it in.
 FEDORA_BUILD_DEPS=(xmake gcc gcc-c++ make cmake ninja-build git curl unzip 7zip
-  python3-devel libpng-devel freetype-devel fontconfig-devel mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel)
+  python3-devel libpng-devel freetype-devel fontconfig-devel mesa-libGL-devel mesa-libEGL-devel libxkbcommon-devel
+  qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtsvg-devel qt6-qtnetworkauth-devel qt6-qtdeclarative-devel
+  qt6-qttools-devel harfbuzz-devel)
+
+# Applies the Fedora build patch (changes/linux-system-qt/patches/) to the working tree of checkout $1,
+# unless it is already applied. Stops if it neither applies nor is applied (the checkout moved on: port the patch).
+apply_fedora_patch() {
+  local co=$1 p
+  command -v rpm >/dev/null || return 0
+  for p in "$ROOT"/changes/linux-system-qt/patches/0*.patch; do
+    if git -C "$co" apply --reverse --check "$p" 2>/dev/null; then continue; fi
+    git -C "$co" apply --check "$p" 2>/dev/null || die "the Fedora build patch $p does not apply to $co; port it (changes/linux-system-qt/patches/README.md) or build with --no-fedora-patch"
+    git -C "$co" apply "$p" && echo "applied $(basename "$p") to $co"
+  done
+}
 
 # Stops with the install command for whatever build dependency is missing.
 need_build_deps() {

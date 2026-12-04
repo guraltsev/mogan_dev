@@ -30,6 +30,8 @@ mogan_dev\                    this repository (notes and scripts)
 | Run the local conversion tests                     | `tests/headless-conversion/run-tests.sh`                  |
 | Run the user-config tests                          | `user-config/tests/run-tests.sh [--install]`              |
 
+- On Fedora, `build.sh` applies `changes/linux-system-qt/patches/` first (build against the system Qt; see
+  `changes/linux-system-qt/status.md`); `--no-fedora-patch` skips it.
 - Prerequisites: xmake, a C++ toolchain and a few system libraries. On Fedora `build.sh` checks them
   (list in `_lib.sh`, `FEDORA_BUILD_DEPS`) and prints the `sudo dnf install ...` line for what is missing;
   elsewhere see `src/devel/Develop_on_Linux.md`. The fork scripts need `gh`, logged in.
