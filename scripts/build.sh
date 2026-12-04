@@ -7,6 +7,7 @@
 # <checkout>/build/linux/<arch>/<mode>/moganstem; run it with scripts/mogan.sh, which
 # points it at the checkout's TeXmacs/ data (no install step is needed on Linux).
 # Default checkout: src/. --clean forces a full reconfigure (xmake f -c).
+# Logs and temporary files go to <repo>/.temp/xmake/ (latest log: build.log); packages stay in ~/.xmake.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 
@@ -23,6 +24,11 @@ while [ $# -gt 0 ]; do
 done
 need_build_deps
 [ -f "$checkout/xmake.lua" ] || die "not a Mogan checkout: $checkout"
+
+mkdir -p "$ROOT/.temp/xmake/tmp"
+export XMAKE_TMPDIR="$ROOT/.temp/xmake/tmp"
+export XMAKE_LOGFILE="$ROOT/.temp/xmake/build.log"
+: > "$XMAKE_LOGFILE"
 
 cd "$checkout"
 xmake f -P . -y "${clean[@]}" -p linux -m "$mode"
