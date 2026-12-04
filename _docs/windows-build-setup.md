@@ -19,7 +19,7 @@
 - Git: a branch `GU` blocks creating `gu/...` branches (case-insensitive FS).
 
 ## Configure / build
-`scripts/configure.ps1`, then `xmake build --yes stem`.
+`mogan.cmd configure`, then `xmake build --yes stem`.
 
 ## Local patches (branch dev/200_27/local-fixes on origin/main)
 See `changes/*/dev-notes/` and `changes/unapplied-qt-unicode-key-input/`: amsmath aligned, headless CLI conversion, Qt non-ASCII key input.

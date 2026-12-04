@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Runs every test-*.scm in this folder headless against the INSTALLED user config
-# ($TEXMACS_HOME_PATH, default ~/.TeXmacs), using a Mogan built by scripts/build.sh. Linux
+# ($TEXMACS_HOME_PATH, default ~/.TeXmacs), using a Mogan built by mogan.py build. Linux
 # counterpart of run-tests.ps1.
 #
 #   ./run-tests.sh                     all tests, releasedbg build of src/
 #   ./run-tests.sh --install           copy ../moganlab/{progs,packages} to the user dir first
 #   ./run-tests.sh --name oper,lga     only test-oper.scm and test-lga.scm
-#   ./run-tests.sh --exe <command>     another Mogan (a binary or a wrapper like scripts/mogan.sh)
+#   ./run-tests.sh --exe <command>     another Mogan (a binary or a wrapper like scripts/mogan.sh, which is `mogan.py run`)
 #
 # Exit status: 0 if every check passed, 1 otherwise.
 set -u

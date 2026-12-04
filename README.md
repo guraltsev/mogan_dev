@@ -9,8 +9,8 @@ sources themselves are a separate git clone in `src/`, which this repository ign
 | Path | What it is |
 |---|---|
 | `src/` | the Mogan clone (gitignored): the fork's `main` = upstream + my unmerged patches, `upstream-main`, `pr/*` |
-| `worktrees/` | temporary worktrees of `src/` (gitignored), made by `scripts/worktree-*.cmd` |
-| `scripts/` | build, run, worktree, fork-sync and patch-export scripts for Linux (`.sh`, `.py`) and Windows (`.cmd`, `.ps1`); see `scripts/README.md` |
+| `worktrees/` | temporary worktrees of `src/` (gitignored), made by `mogan.py worktree` |
+| `mogan.py` | the one tool: build, run, worktrees, fork sync and patch export on Linux and Windows (`mogan.cmd` on Windows); its code is in `scripts/mogan_dev/`, see `scripts/README.md` |
 | `changes/<name>/` | one directory per change (branch `pr/<name>`): PR text, bug report, dev notes, patch files; see `changes/README.md` |
 | `tests/` | local tests that drive a built Mogan (headless conversion, a perf document generator) |
 | `user-config/` | my Mogan user configuration (init file, packages, LaTeX style) and its tests; see `user-config/README.md` |
@@ -36,6 +36,6 @@ this repository.
 
 Then build and run it:
 
-- Linux: `scripts/build.sh` then `scripts/mogan.sh` (needs xmake; see `scripts/README.md`).
-- Windows: `scripts\build-release.cmd` or `scripts\build-releasedbg.cmd` from PowerShell (prerequisites in
+- Linux: `./mogan.py build` then `./mogan.py run` (needs xmake; see `scripts/README.md`).
+- Windows: `mogan.cmd build release` or `mogan.cmd build releasedbg` from PowerShell (prerequisites in
   `_docs/windows-build-setup.md`).
