@@ -7,7 +7,7 @@
 # <checkout>/build/linux/<arch>/<mode>/moganstem; run it with scripts/mogan.sh, which
 # points it at the checkout's TeXmacs/ data (no install step is needed on Linux).
 # Default checkout: src/. --clean forces a full reconfigure (xmake f -c).
-# On Fedora it first applies changes/linux-system-qt/patches/ (build against the system Qt) to the checkout's
+# On Fedora (and only there: /etc/os-release) it first applies changes/linux-system-qt/patches/ (build against the system Qt) to the checkout's
 # working tree; --no-fedora-patch skips that.
 # Logs and temporary files go to <repo>/.temp/xmake/ (latest log: build.log); packages stay in ~/.xmake.
 set -euo pipefail

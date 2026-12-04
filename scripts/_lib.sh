@@ -23,11 +23,19 @@ FEDORA_BUILD_DEPS=(xmake gcc gcc-c++ make cmake ninja-build git curl unzip 7zip
   qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtsvg-devel qt6-qtnetworkauth-devel qt6-qtdeclarative-devel
   qt6-qttools-devel harfbuzz-devel)
 
+# True on Fedora and its derivatives (ID or ID_LIKE in /etc/os-release); RHEL-likes with Fedora's Qt packaging count too.
+is_fedora() {
+  [ -r /etc/os-release ] || return 1
+  local id id_like
+  id=$(. /etc/os-release; echo "${ID:-}"); id_like=$(. /etc/os-release; echo "${ID_LIKE:-}")
+  case " $id $id_like " in *" fedora "*) return 0 ;; *) return 1 ;; esac
+}
+
 # Applies the Fedora build patch (changes/linux-system-qt/patches/) to the working tree of checkout $1,
 # unless it is already applied. Stops if it neither applies nor is applied (the checkout moved on: port the patch).
 apply_fedora_patch() {
   local co=$1 p
-  command -v rpm >/dev/null || return 0
+  is_fedora || return 0
   for p in "$ROOT"/changes/linux-system-qt/patches/0*.patch; do
     if git -C "$co" apply --reverse --check "$p" 2>/dev/null; then continue; fi
     git -C "$co" apply --check "$p" 2>/dev/null || die "the Fedora build patch $p does not apply to $co; port it (changes/linux-system-qt/patches/README.md) or build with --no-fedora-patch"
@@ -37,7 +45,7 @@ apply_fedora_patch() {
 
 # Stops with the install command for whatever build dependency is missing.
 need_build_deps() {
-  if command -v rpm >/dev/null && command -v dnf >/dev/null; then
+  if is_fedora && command -v rpm >/dev/null && command -v dnf >/dev/null; then
     local missing=() p
     for p in "${FEDORA_BUILD_DEPS[@]}"; do rpm -q "$p" >/dev/null 2>&1 || missing+=("$p"); done
     [ ${#missing[@]} -eq 0 ] || die "missing build dependencies; install them with:
