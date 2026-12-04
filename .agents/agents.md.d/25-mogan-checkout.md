@@ -11,8 +11,8 @@ LaTeX import/export, or using git in `src/`, search the knowledge notes (`know_s
 environment, LaTeX import/export, Scheme and editor internals, `gf fmt`, pitfalls, fork workflow. Notes marked
 Windows describe the Windows machine; on Linux check whether they apply.
 
-### Build, run and test: use `mogan.py` (overview in `scripts/README.md`)
-- Linux: `./mogan.py build [release|releasedbg|debug]` (default releasedbg), then `./mogan.py run [mogan args]`,
+### Build, run and test: use `mogan_dev` (overview in `scripts/README.md`)
+- Linux: `./mogan_dev build [release|releasedbg|debug]` (default releasedbg), then `./mogan_dev run [mogan args]`,
   which runs the binary with `TEXMACS_PATH=src/TeXmacs` (Scheme/style edits need no rebuild). `--isolated` gives an
   empty user directory and style cache. `xmake run <test>` works on Linux.
 - Windows: `mogan.cmd build release` / `mogan.cmd build releasedbg` from PowerShell (never Git Bash) install into
@@ -24,13 +24,13 @@ Windows describe the Windows machine; on Linux check whether they apply.
 ### Worktrees of the Mogan clone
 - They live in `worktrees/` (gitignored) and nowhere else; `.worktrees/` is for worktrees of this repository.
   Never create, build in, or modify anything outside this repository (no sibling `../mogan-*` directories).
-- Create, build and remove them only with `mogan.py worktree add`, `worktree build`, `worktree remove`;
+- Create, build and remove them only with `mogan_dev worktree add`, `worktree build`, `worktree remove`;
   the branch stays. Remove a worktree once its task is done; `src/` is the only permanent
   checkout.
 
 ### Branches of the Mogan clone (rolling fork)
 - `upstream-main` mirrors MoganLab; `main` = it + my unmerged patches and is append-only (never reset/force-push).
 - New work: `git -C src switch -c pr/<name> upstream-main` (not from `main`); `gf fmt --changed-since=upstream-main`.
-- After upstream changes: `mogan.py sync-main`; after a PR is merged: `mogan.py prune-merged`, then
-  `mogan.py fork-readme --commit`.
-- Each change gets a directory `changes/<name>/` (`pr.md`, `bug.md`, `patches/` from `mogan.py make-patches`).
+- After upstream changes: `mogan_dev sync-main`; after a PR is merged: `mogan_dev prune-merged`, then
+  `mogan_dev fork-readme --commit`.
+- Each change gets a directory `changes/<name>/` (`pr.md`, `bug.md`, `patches/` from `mogan_dev make-patches`).

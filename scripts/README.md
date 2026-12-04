@@ -1,6 +1,6 @@
 # Scripts
 
-`mogan.py` in the repository root is the one tool for building and running Mogan (MoganSTEM) on Linux and on
+`mogan_dev` in the repository root is the one tool for building and running Mogan (MoganSTEM) on Linux and on
 Windows, for temporary git worktrees, for keeping the fork in step with upstream, and for exporting PR branches as
 patch files. It needs only Python 3.9 or newer. On Windows `mogan.cmd` forwards to it. Its code is in
 `scripts/mogan_dev/`; `update-fork-readme.py` is the one helper that stays a separate script.
@@ -9,12 +9,12 @@ Everything here assumes the layout of this repository (see `../README.md`):
 
 ```
 mogan_dev/                    this repository (notes and scripts)
-  mogan.py                    the tool (mogan.cmd on Windows)
+  mogan_dev                    the tool (mogan.cmd on Windows)
   scripts/                    <- you are here
-  changes/<name>/             per-change notes; patches/ is written by `mogan.py make-patches`
+  changes/<name>/             per-change notes; patches/ is written by `mogan_dev make-patches`
   src/                        the Mogan clone (gitignored; the only permanent checkout)
     build/                    its build output
-  worktrees/                  temporary Mogan worktrees (gitignored; made by `mogan.py worktree`)
+  worktrees/                  temporary Mogan worktrees (gitignored; made by `mogan_dev worktree`)
   .temp/xmake/                xmake's log (build.log) and temporary files
 ```
 
@@ -22,22 +22,22 @@ mogan_dev/                    this repository (notes and scripts)
 
 | I want to...                                       | Run                                                         |
 |----------------------------------------------------|-------------------------------------------------------------|
-| Build `src/` (default `releasedbg`; Windows `release`) | `./mogan.py build [release\|releasedbg\|debug] [--clean]` |
-| Run it (GUI, `-headless -c`, `-headless -x`)       | `./mogan.py run [--isolated] [mogan args]`                  |
-| Build another branch/commit beside main            | `./mogan.py worktree add <ref>`, then `worktree build <ref> [mode]` |
-| Run that build                                     | `./mogan.py run --checkout worktrees/<name> ...`            |
-| Throw a worktree away when done                    | `./mogan.py worktree remove <ref> [--force]`                |
-| Merge new upstream commits into main               | `./mogan.py sync-main` (`know search "rolling fork"`)       |
-| Refresh the fork README section                    | `./mogan.py fork-readme [--commit]`                         |
-| Delete branches whose PR upstream merged           | `./mogan.py prune-merged` (dry run; `--apply`, `--remote`)  |
-| Save `pr/*` branches as portable patch files       | `./mogan.py make-patches [--base REF] [pr/<name>...]`       |
-| Only configure xmake on Windows, no build          | `mogan.py configure`                                        |
+| Build `src/` (default `releasedbg`; Windows `release`) | `./mogan_dev build [release\|releasedbg\|debug] [--clean]` |
+| Run it (GUI, `-headless -c`, `-headless -x`)       | `./mogan_dev run [--isolated] [mogan args]`                  |
+| Build another branch/commit beside main            | `./mogan_dev worktree add <ref>`, then `worktree build <ref> [mode]` |
+| Run that build                                     | `./mogan_dev run --checkout worktrees/<name> ...`            |
+| Throw a worktree away when done                    | `./mogan_dev worktree remove <ref> [--force]`                |
+| Merge new upstream commits into main               | `./mogan_dev sync-main` (`know search "rolling fork"`)       |
+| Refresh the fork README section                    | `./mogan_dev fork-readme [--commit]`                         |
+| Delete branches whose PR upstream merged           | `./mogan_dev prune-merged` (dry run; `--apply`, `--remote`)  |
+| Save `pr/*` branches as portable patch files       | `./mogan_dev make-patches [--base REF] [pr/<name>...]`       |
+| Only configure xmake on Windows, no build          | `mogan_dev configure`                                        |
 | Run the tests of the tool itself                   | `python3 -m unittest discover -s tests/mogan_dev`           |
 | Run the local conversion tests                     | `tests/headless-conversion/run-tests.sh`                    |
 | Run the user-config tests                          | `user-config/tests/run-tests.sh [--install]`                |
 
-`./mogan.py COMMAND --help` lists the options of a command. On Windows write `mogan.cmd` (or `python mogan.py`)
-for `./mogan.py`. `scripts/mogan.sh` is shorthand for `mogan.py run`, so tests can use it as one executable.
+`./mogan_dev COMMAND --help` lists the options of a command. On Windows write `mogan.cmd` (or `python mogan_dev`)
+for `./mogan_dev`. `scripts/mogan.sh` is shorthand for `mogan_dev run`, so tests can use it as one executable.
 
 ## Linux
 
@@ -55,7 +55,7 @@ for `./mogan.py`. `scripts/mogan.sh` is shorthand for `mogan.py run`, so tests c
   `<checkout>/build/linux/<arch>/<mode>/moganstem`, and `run` starts it with
   `TEXMACS_PATH=<checkout>/TeXmacs`, so Scheme and style edits take effect on the next start without
   rebuilding. `xmake run stem` and `xmake run <test>` work too (they set the same variable).
-- Console output can be captured normally (`./mogan.py run -headless -x ... > log 2>&1`).
+- Console output can be captured normally (`./mogan_dev run -headless -x ... > log 2>&1`).
 - User directory `$TEXMACS_HOME_PATH` (default `~/.TeXmacs`), style cache
   `$XDG_CACHE_HOME/<name>/<version>` (default `~/.cache/...`). `run --isolated` gives both an
   empty temporary folder.
@@ -69,7 +69,7 @@ for `./mogan.py`. `scripts/mogan.sh` is shorthand for `mogan.py run`, so tests c
   *installs* into a self-contained `dist` folder instead: `src\build\dist-<mode>\bin\MoganSTEM.exe`.
 - **Close any running `MoganSTEM.exe` from the target dist** before rebuilding it.
 - `scripts\build-release.cmd` (windowless release) and `scripts\build-releasedbg.cmd` (release with a console for
-  logs) run `mogan.py build` and keep the window open at the end.
+  logs) run `mogan_dev build` and keep the window open at the end.
 - Each mode keeps its own object directory, so switching between `release` and `releasedbg` reconfigures but does not
   throw away the other mode's compiled objects.
 - Prerequisites: Visual Studio 2022 C++ toolchain, xmake, git, Python, and Qt 6.8.3 (MSVC 2022 x64) at
@@ -78,7 +78,7 @@ for `./mogan.py`. `scripts/mogan.sh` is shorthand for `mogan.py run`, so tests c
   aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qtnetworkauth qtlottie -O "%LOCALAPPDATA%\Qt"
   ```
   Further setup notes and gotchas: `_docs\windows-build-setup.md`.
-- `mogan.py configure` runs only the xmake configure step (`releasedbg`, Windows x64, Qt 6.8.3, `--loro=yes`) with a
+- `mogan_dev configure` runs only the xmake configure step (`releasedbg`, Windows x64, Qt 6.8.3, `--loro=yes`) with a
   clean reconfigure. For normal work use `build`, which configures for you.
 - The exe ignores `TEXMACS_PATH`: by design it reads its data from its own folder, so test against a dist
   built by `build`.
@@ -102,10 +102,10 @@ a commit id; characters illegal in folder names (`/ : * ? " < > |` and spaces) b
   shared-packages junction is unlinked first, so main's packages are never deleted.
 
 ```
-./mogan.py worktree add pr/latex-matrix-envs
-./mogan.py worktree build pr/latex-matrix-envs releasedbg
-./mogan.py run --checkout worktrees/pr-latex-matrix-envs     # Windows: worktrees\pr-latex-matrix-envs\build\dist-releasedbg\bin\MoganSTEM.exe
-./mogan.py worktree remove pr/latex-matrix-envs
+./mogan_dev worktree add pr/latex-matrix-envs
+./mogan_dev worktree build pr/latex-matrix-envs releasedbg
+./mogan_dev run --checkout worktrees/pr-latex-matrix-envs     # Windows: worktrees\pr-latex-matrix-envs\build\dist-releasedbg\bin\MoganSTEM.exe
+./mogan_dev worktree remove pr/latex-matrix-envs
 ```
 
 ## Patches

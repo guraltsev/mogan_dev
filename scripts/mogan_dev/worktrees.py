@@ -71,7 +71,7 @@ def build_worktree(ref, mode, clean=False, fedora_patch=True):
     need_mogan_clone()
     worktree = find_worktree(ref)
     if not worktree:
-        raise ToolError(f"no worktree for '{ref}'; run: mogan.py worktree add {ref}")
+        raise ToolError(f"no worktree for '{ref}'; run: mogan_dev worktree add {ref}")
     if IS_WINDOWS:
         _link_shared_packages(worktree)
     build(mode, worktree, clean, fedora_patch)

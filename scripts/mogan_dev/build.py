@@ -53,7 +53,7 @@ def run_mogan(args, mode="releasedbg", checkout=SRC, isolated=False):
     """
     binary = _binary(checkout, mode)
     if not binary.is_file():
-        raise ToolError(f"not built: {binary} (run: mogan.py build {mode})")
+        raise ToolError(f"not built: {binary} (run: mogan_dev build {mode})")
     env = dict(os.environ)
     if not IS_WINDOWS:
         env["TEXMACS_PATH"] = str(checkout / "TeXmacs")
@@ -98,7 +98,7 @@ def _build_linux(mode, checkout, clean, fedora_patch, env):
     run_visible(["xmake", "build", "-P", ".", "-y", "stem"], checkout, env)
     suffix = "" if mode == "releasedbg" else f" --mode {mode}"
     suffix += "" if checkout == SRC else f" --checkout {checkout}"
-    print(f"\nDone ({mode}). Run: ./mogan.py run{suffix}\nBinary: {_binary(checkout, mode)}")
+    print(f"\nDone ({mode}). Run: ./mogan_dev run{suffix}\nBinary: {_binary(checkout, mode)}")
 
 
 def _build_windows(mode, checkout, env):
