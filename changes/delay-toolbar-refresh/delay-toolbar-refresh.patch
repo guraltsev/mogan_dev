@@ -1,4 +1,4 @@
-From 8672b6be55199a127e452d17c0c2ac037ed42eeb Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 19:40:21 -0500
 Subject: [PATCH] Delay the mode/focus toolbar refresh while the cursor moves
@@ -16,13 +16,14 @@ the same path (Ctrl+Tab turning equation into equation*) is noticed.  The
 branch is now also entered on THE_TREE, not only on THE_CURSOR.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: delay-toolbar-refresh
 ---
  src/Edit/Interface/edit_interface.cpp | 47 ++++++++++++++++++++++-----
  src/Edit/Interface/edit_interface.hpp |  3 ++
  2 files changed, 42 insertions(+), 8 deletions(-)
 
 diff --git a/src/Edit/Interface/edit_interface.cpp b/src/Edit/Interface/edit_interface.cpp
-index 4ebd85fca..e26666557 100644
+index c84e5f3fd3288026058b2b86def8a0f8c7430f40..0802f1844a9b211a994358177455a2b87b7ec0e7 100644
 --- a/src/Edit/Interface/edit_interface.cpp
 +++ b/src/Edit/Interface/edit_interface.cpp
 @@ -28,6 +28,10 @@
@@ -47,7 +48,7 @@ index 4ebd85fca..e26666557 100644
        pixel ((SI) tm_round ((std_shrinkf * PIXEL) / zoomf)),
        zpixel (max ((SI) tm_round (std_shrinkf * PIXEL), pixel)), copy_always (),
        last_x (0), last_y (0), last_t (0), tremble_count (0),
-@@ -1032,8 +1036,15 @@ edit_interface_rep::update_menus (int mask) {
+@@ -1033,8 +1037,15 @@ edit_interface_rep::update_menus (int mask) {
      save_user_preferences ();
    }
    // 缓存记录（该类别上次重建时的状态）
@@ -64,7 +65,7 @@ index 4ebd85fca..e26666557 100644
    if (mask & TAB_PAGES) menu_need_save= need_save ();
    bench_end ("update_menus: footer+tail");
    bench_end (bench_task);
-@@ -1441,15 +1452,33 @@ edit_interface_rep::apply_changes () {
+@@ -1449,15 +1460,33 @@ edit_interface_rep::apply_changes () {
    if (env_change & THE_MENUS) {
      update_menus (MENU_ALL);
    }
@@ -103,7 +104,7 @@ index 4ebd85fca..e26666557 100644
      }
    }
  
-@@ -1488,6 +1517,8 @@ edit_interface_rep::apply_changes () {
+@@ -1514,6 +1543,8 @@ edit_interface_rep::apply_changes () {
  void
  edit_interface_rep::animate () {
    time_t now_ms= texmacs_time ();
@@ -113,7 +114,7 @@ index 4ebd85fca..e26666557 100644
      rectangles rs= eb->anim_invalid ();
      invalidate (rs);
 diff --git a/src/Edit/Interface/edit_interface.hpp b/src/Edit/Interface/edit_interface.hpp
-index 6b4e1b41c..ae8367d49 100644
+index d8564747ab048da3f917e300a0f80eb343dee734..ed8277481927c365846fb76fa1ff5173a1d90f83 100644
 --- a/src/Edit/Interface/edit_interface.hpp
 +++ b/src/Edit/Interface/edit_interface.hpp
 @@ -55,7 +55,10 @@ protected:
@@ -127,8 +128,3 @@ index 6b4e1b41c..ae8367d49 100644
    double zoomf;                  // the current zoom factor
    double magf;                   // the current magnification factor
    SI     pixel;                  // current size of a pixel on the screen
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-

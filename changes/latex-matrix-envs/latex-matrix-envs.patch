@@ -1,4 +1,4 @@
-From 83e064573508c4bb5666ceedb2fac8b29941e655 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 22:29:00 -0500
 Subject: [PATCH] LaTeX: map matrix/pmatrix/bmatrix to native Mogan tags
@@ -14,6 +14,7 @@ plain matrix stays a tabular*.
 Adds integration test 7002.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: latex-matrix-envs
 ---
  .../latex/progs/latex/convert-latex-drd.scm   |  3 +
  .../latex/progs/latex/convert-latex-tmtex.scm |  9 +--
@@ -23,7 +24,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  create mode 100644 TeXmacs/tests/7002.scm
 
 diff --git a/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm b/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm
-index 5fbd54ac3..950adfa99 100644
+index 1823feb4d5d08c9115fb58b38c1e6e559334acaf..4e905970910a6a04cb1bf2cdd9ab8129ecee90aa 100644
 --- a/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm
 +++ b/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm
 @@ -82,6 +82,9 @@
@@ -34,10 +35,10 @@ index 5fbd54ac3..950adfa99 100644
 +  (begin-bmatrix "amsmath")
 +  (begin-Bmatrix "amsmath")
    (begin-align* "amsmath")
-   (begin-alignat "amsmath")
-   (begin-alignat* "amsmath")
+   (begin-aligned "amsmath")
+   (begin-gathered "amsmath")
 diff --git a/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm b/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm
-index 60b7f47d8..ed17f66c8 100644
+index 071376a9a0fabb6a693fb375c67c72324f1f42cf..9d2425da3f33c6ece938673a51cf8a592808aea3 100644
 --- a/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm
 +++ b/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm
 @@ -355,13 +355,7 @@
@@ -66,7 +67,7 @@ index 60b7f47d8..ed17f66c8 100644
                (tmtable-parser
 diff --git a/TeXmacs/tests/7002.scm b/TeXmacs/tests/7002.scm
 new file mode 100644
-index 000000000..4a5d08ec1
+index 0000000000000000000000000000000000000000..4a5d08ec1cdba7cd7d3391deb4d646a10b544a98
 --- /dev/null
 +++ b/TeXmacs/tests/7002.scm
 @@ -0,0 +1,78 @@
@@ -149,10 +150,10 @@ index 000000000..4a5d08ec1
 +  (check-report)
 +) ;tm-define
 diff --git a/src/Plugins/Tex/fromtex_post.cpp b/src/Plugins/Tex/fromtex_post.cpp
-index b28f0eb92..69b73cb5d 100644
+index 798f85efad01eae97587abc05b6b6900a0e8db10..77f9c2e0e1cd9966d3331deb84c001e980a2b95d 100644
 --- a/src/Plugins/Tex/fromtex_post.cpp
 +++ b/src/Plugins/Tex/fromtex_post.cpp
-@@ -344,7 +344,7 @@ parse_pmatrix (tree& r, tree t, int& i, string lb, string rb, string fm) {
+@@ -374,7 +374,7 @@ parse_pmatrix (tree& r, tree t, int& i, string lb, string rb, string fm) {
        break;
      }
      else if (v == tree (BEGIN, "bmatrix")) {
@@ -161,7 +162,7 @@ index b28f0eb92..69b73cb5d 100644
        if (i < N (t)) continue;
        break;
      }
-@@ -524,7 +524,7 @@ finalize_pmatrix (tree t) {
+@@ -580,7 +580,7 @@ finalize_pmatrix (tree t) {
          else if (u[i][0] == "pmatrix")
            parse_pmatrix (r, u, i, "", "", "matrix");
          else if (u[i][0] == "bmatrix")
@@ -170,8 +171,3 @@ index b28f0eb92..69b73cb5d 100644
          else if (u[i][0] == "vmatrix") parse_pmatrix (r, u, i, "", "", "det");
          else if (u[i][0] == "smallmatrix")
            parse_pmatrix (r, u, i, "", "", "matrix*");
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-

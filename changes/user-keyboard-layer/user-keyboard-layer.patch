@@ -1,4 +1,4 @@
-From 45c0274ac3f3e27a61e404f10eec650439c42cc6 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 19:40:21 -0500
 Subject: [PATCH] Add user keyboard layer: user-kbd-map / user-kbd-unmap
@@ -20,6 +20,7 @@ Unicode (e.g. "α"), normalized to the key name the app delivers (alpha).
 The shortcut editor now loads saved shortcuts with user-kbd-map.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: user-keyboard-layer
 ---
  TeXmacs/progs/kernel/gui/kbd-define-test.scm |  72 ++++++
  TeXmacs/progs/kernel/gui/kbd-define.scm      | 247 +++++++++++++++++--
@@ -27,7 +28,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  3 files changed, 294 insertions(+), 27 deletions(-)
 
 diff --git a/TeXmacs/progs/kernel/gui/kbd-define-test.scm b/TeXmacs/progs/kernel/gui/kbd-define-test.scm
-index be35e2188..81a676c90 100644
+index be35e218807a5d72c6a8902031df398e0f164aa5..81a676c90790d7afdb11ca9370dbfe1050556296 100644
 --- a/TeXmacs/progs/kernel/gui/kbd-define-test.scm
 +++ b/TeXmacs/progs/kernel/gui/kbd-define-test.scm
 @@ -60,9 +60,72 @@
@@ -120,7 +121,7 @@ index be35e2188..81a676c90 100644
    (check-report)
  ) ;tm-define
 diff --git a/TeXmacs/progs/kernel/gui/kbd-define.scm b/TeXmacs/progs/kernel/gui/kbd-define.scm
-index 2901832a3..e57febc8c 100644
+index d96519473d22af8508262caf22257eaed62ee1e8..dbdcb4bfc229ef5c0c01f9839d5132c453bec4ae 100644
 --- a/TeXmacs/progs/kernel/gui/kbd-define.scm
 +++ b/TeXmacs/progs/kernel/gui/kbd-define.scm
 @@ -128,6 +128,16 @@
@@ -454,7 +455,7 @@ index 2901832a3..e57febc8c 100644
  ;; Definition of keyboard (backslashed) commands
  ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 diff --git a/TeXmacs/progs/source/shortcut-edit.scm b/TeXmacs/progs/source/shortcut-edit.scm
-index 3b947ed22..10ca70fbc 100644
+index 3b947ed2202c24cd3cc9833d7dd442dbe7e8355b..10ca70fbc9e132b504708ef125aa20656f841318 100644
 --- a/TeXmacs/progs/source/shortcut-edit.scm
 +++ b/TeXmacs/progs/source/shortcut-edit.scm
 @@ -119,7 +119,7 @@
@@ -466,8 +467,3 @@ index 3b947ed22..10ca70fbc 100644
  ) ;define
  
  (define (unapply-user-shortcut sh)
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-

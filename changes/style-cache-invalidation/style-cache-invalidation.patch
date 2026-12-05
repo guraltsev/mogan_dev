@@ -1,4 +1,4 @@
-From 47723161cde3d6460f47356ed66096e20f7864b3 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 19:40:21 -0500
 Subject: [PATCH] Make the style cache notice changed style and package files
@@ -14,12 +14,13 @@ style and package directories, scanned once per process) to the cache key.  Old
 entries are simply no longer hit.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: style-cache-invalidation
 ---
  src/Data/Document/new_style.cpp | 34 ++++++++++++++++++++++++++++++++-
  1 file changed, 33 insertions(+), 1 deletion(-)
 
 diff --git a/src/Data/Document/new_style.cpp b/src/Data/Document/new_style.cpp
-index 6db99f0b0..75e5e7c9e 100644
+index 6db99f0b0ff73c8aa5f54daba7ce9a949f19cf18..75e5e7c9e007ae9d8b824e17a143a46373f958a7 100644
 --- a/src/Data/Document/new_style.cpp
 +++ b/src/Data/Document/new_style.cpp
 @@ -173,10 +173,42 @@ cache_file_name_sub (tree t) {
@@ -66,8 +67,3 @@ index 6db99f0b0..75e5e7c9e 100644
    return lolly::hash::md5_hexdigest (tmp) * ".scm";
  }
  
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-

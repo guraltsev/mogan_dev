@@ -1,4 +1,4 @@
-From b27075851920cc29c9b055444a6ab2ff31ca2170 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 20:53:38 -0500
 Subject: [PATCH] [LaTeX] Nested norms: import bar{group}bar, export braces
@@ -9,6 +9,7 @@ contains another pair of the same bar in braces (option
 texmacs->latex:protect-nested-bars, default on).
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: latex-nested-norms
 ---
  .../latex/progs/latex/convert-latex-tmtex.scm | 50 ++++++++++++++-
  .../latex/progs/latex/latex-format.scm        |  2 +
@@ -18,10 +19,10 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  5 files changed, 121 insertions(+), 1 deletion(-)
 
 diff --git a/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm b/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm
-index 60b7f47d8..828dbb54d 100644
+index 9d2425da3f33c6ece938673a51cf8a592808aea3..1616f390cf2764560000eb5b4b4a573c91d74526 100644
 --- a/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm
 +++ b/TeXmacs/plugins/latex/progs/latex/convert-latex-tmtex.scm
-@@ -1563,6 +1563,48 @@
+@@ -1557,6 +1557,48 @@
  ;; Mathematics
  ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
  
@@ -70,7 +71,7 @@ index 60b7f47d8..828dbb54d 100644
  (define (convert-around x)
    (with d (downgrade-brackets x) (tmtex-concat (if (pair? d) (cdr d) (list d))))
  ) ;define
-@@ -4411,6 +4453,7 @@
+@@ -4414,6 +4456,7 @@
   (math-and (,tmtex-mathbin 1))
   (math-not (,tmtex-mathord 1))
   (math-relation (,tmtex-mathrel 1))
@@ -78,7 +79,7 @@ index 60b7f47d8..828dbb54d 100644
   (math-union (,tmtex-mathbin 1))
   (math-intersection (,tmtex-mathbin 1))
   (math-exclude (,tmtex-mathbin 1))
-@@ -4874,7 +4917,12 @@
+@@ -4877,7 +4920,12 @@
          result
        ) ;with
      ) ;let*
@@ -93,7 +94,7 @@ index 60b7f47d8..828dbb54d 100644
            ) ;
        (tmtex-initialize opts)
 diff --git a/TeXmacs/plugins/latex/progs/latex/latex-format.scm b/TeXmacs/plugins/latex/progs/latex/latex-format.scm
-index 985d88585..9996b4d74 100644
+index 985d88585ad78feaf041fb8c2a639f2c453a802d..9996b4d74130cea22fa1438ab9cecdd8a5b2102a 100644
 --- a/TeXmacs/plugins/latex/progs/latex/latex-format.scm
 +++ b/TeXmacs/plugins/latex/progs/latex/latex-format.scm
 @@ -194,6 +194,7 @@
@@ -113,7 +114,7 @@ index 985d88585..9996b4d74 100644
  ) ;converter
  
 diff --git a/TeXmacs/progs/kernel/texmacs/pref-keys.scm b/TeXmacs/progs/kernel/texmacs/pref-keys.scm
-index e8db3fc5c..7470a2e95 100644
+index e8db3fc5c50770c5d025dffe6b02567c40dfaa73..7470a2e956d77c6068050f4bfa9c75f02e51fee4 100644
 --- a/TeXmacs/progs/kernel/texmacs/pref-keys.scm
 +++ b/TeXmacs/progs/kernel/texmacs/pref-keys.scm
 @@ -159,6 +159,9 @@
@@ -127,7 +128,7 @@ index e8db3fc5c..7470a2e95 100644
  (define-public (pref-convert-latex-attach-tracking-info)
    "texmacs->latex:attach-tracking-info"
 diff --git a/TeXmacs/progs/texmacs/menus/preferences-widgets.scm b/TeXmacs/progs/texmacs/menus/preferences-widgets.scm
-index 151748889..4b685a1bb 100644
+index 1517488895b07a2cbfbfef90a1fcf87aca98c081..4b685a1bb59916aff64ace63d89d5dbb4f089bb7 100644
 --- a/TeXmacs/progs/texmacs/menus/preferences-widgets.scm
 +++ b/TeXmacs/progs/texmacs/menus/preferences-widgets.scm
 @@ -752,6 +752,12 @@
@@ -144,7 +145,7 @@ index 151748889..4b685a1bb 100644
        "Character encoding"
        '("utf-8" "cork")
 diff --git a/src/Plugins/Tex/fromtex.cpp b/src/Plugins/Tex/fromtex.cpp
-index 06709c6e3..72fb6ff81 100644
+index bc6ac8fadf9fdd2dbfbcfdf0e5b0ed410bfae863..f053a2ac250af888883266a7b77624d49f422bf9 100644
 --- a/src/Plugins/Tex/fromtex.cpp
 +++ b/src/Plugins/Tex/fromtex.cpp
 @@ -1222,6 +1222,46 @@ latex_key_arg (tree t) {
@@ -222,8 +223,3 @@ index 06709c6e3..72fb6ff81 100644
      bool operator_flag= is_tuple (t[i]) && (N (t[i]) == 1) &&
                          (latex_type (t[i][0]->label) == "operator");
      bool cc_flag= is_concat (t[i]);
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-
