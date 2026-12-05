@@ -79,15 +79,15 @@ T="$OUT/blocks.tmu"
 convert "$FIX/blocks.tex" "$T"
 big "$T" "output written" 200
 has "$T" "gathered: one row per \\\\" \
-  '<gathered|<tformat|<twith|table-valign|c>|<table|<row|<cell|a=b>>|<row|<cell|c=d>>>>>'
-has "$T" "gathered[t] sets table-valign t" \
-  '<gathered|<tformat|<twith|table-valign|t>|<table|<row|<cell|1>>|<row|<cell|2>>>>>'
-has "$T" "gathered[b] sets table-valign b" \
-  '<gathered|<tformat|<twith|table-valign|b>|<table|<row|<cell|1>>|<row|<cell|2>>>>>'
+  '<gathered|<tformat|<twith|table-valign|f>|<table|<row|<cell|a=b>>|<row|<cell|c=d>>>>>'
+has "$T" "gathered[t] sets table-valign T" \
+  '<gathered|<tformat|<twith|table-valign|T>|<table|<row|<cell|1>>|<row|<cell|2>>>>>'
+has "$T" "gathered[b] sets table-valign B" \
+  '<gathered|<tformat|<twith|table-valign|B>|<table|<row|<cell|1>>|<row|<cell|2>>>>>'
 has "$T" "aligned: rows and columns" \
   '<row|<cell|a>|<cell|=b>>|<row|<cell|c>|<cell|=d>>'
-has "$T" "aligned[t] sets table-valign t" \
-  '<tformat|<twith|table-valign|t>|<table|<row|<cell|1>|<cell|2>>|<row|<cell|3>|<cell|4>>>>'
+has "$T" "aligned[t] sets table-valign T" \
+  '<tformat|<twith|table-valign|T>|<table|<row|<cell|1>|<cell|2>>|<row|<cell|3>|<cell|4>>>>'
 lacks "$T" "no stray macro argument <aligned|t|" '<aligned|t|'
 lacks "$T" "no <gathered|t|" '<gathered|t|'
 has "$T" "array: rows" '<row|<cell|a>|<cell|b>>|<row|<cell|c>|<cell|d>>'
