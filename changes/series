@@ -1,0 +1,11 @@
+# upstream: https://github.com/MoganLab/mogan main
+# base: d8788ffad79571a69bab6afbc7431ab2a75101bf
+carry  aligned-enter-nesting/aligned-enter-nesting.patch
+carry  amsmath-aligned-gathered/amsmath-aligned-gathered.patch
+carry  delay-toolbar-refresh/delay-toolbar-refresh.patch
+carry  latex-left-double-bar/latex-left-double-bar.patch
+carry  latex-matrix-envs/latex-matrix-envs.patch
+carry  latex-nested-norms/latex-nested-norms.patch
+carry  skip-remote-cursors-on-repaint/skip-remote-cursors-on-repaint.patch
+carry  style-cache-invalidation/style-cache-invalidation.patch
+carry  user-keyboard-layer/user-keyboard-layer.patch

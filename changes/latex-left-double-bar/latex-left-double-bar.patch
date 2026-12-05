@@ -1,4 +1,4 @@
-From a406424a494330f1df7780ac0397d8cdaca58437 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 21:01:38 -0500
 Subject: [PATCH] Import \left\| as a double bar
@@ -7,12 +7,13 @@ The label \| lost its backslash in the \left/\right branch and became a
 single bar, unlike \Vert. Map it to || first.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: latex-left-double-bar
 ---
  src/Plugins/Tex/fromtex.cpp | 3 ++-
  1 file changed, 2 insertions(+), 1 deletion(-)
 
 diff --git a/src/Plugins/Tex/fromtex.cpp b/src/Plugins/Tex/fromtex.cpp
-index 06709c6e3..7c017c848 100644
+index 7e3466b47e3d753edc189f8daf7ed1aa79c750e7..bc6ac8fadf9fdd2dbfbcfdf0e5b0ed410bfae863 100644
 --- a/src/Plugins/Tex/fromtex.cpp
 +++ b/src/Plugins/Tex/fromtex.cpp
 @@ -2447,7 +2447,8 @@ latex_command_to_tree (tree t) {
@@ -25,8 +26,3 @@ index 06709c6e3..7c017c848 100644
      if (s == "vert" || s == "arrowvert") s= "|";
      if (s == "Vert" || s == "Arrowvert") s= "||";
      if (s == "lbrace") s= "{";
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-

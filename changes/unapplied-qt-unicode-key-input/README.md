@@ -11,7 +11,7 @@ range (33..126) the patch changes, so the unchanged code already takes the branc
 that passes the UTF-8 text through correctly. The real cause of the broken custom
 bindings was binding precedence; see `../user-keyboard-layer/dev-notes/03-user-kbd-map.md`.
 
-Patch: `0003-Preserve-non-ASCII-text-in-Qt-key-press-events.patch`
+Patch: `unapplied-qt-unicode-key-input.patch`
 (commit `466c9c91d`)
 
 ## What

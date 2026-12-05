@@ -1,4 +1,4 @@
-From 3d5a32d000212d70922f33678ef263c0da347b8c Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 19:40:22 -0500
 Subject: [PATCH] Fix Enter in aligned nesting the table instead of adding a
@@ -17,12 +17,13 @@ when the aligned block is not already a table, so the table handler always adds
 a row.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: aligned-enter-nesting
 ---
  TeXmacs/progs/math/math-edit.scm | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/TeXmacs/progs/math/math-edit.scm b/TeXmacs/progs/math/math-edit.scm
-index c3e7597f0..45e432db0 100644
+index c3e7597f0911641a0cde0af1ed1cf9a67996c52c..45e432db0669d6d01f2e8004726d085447cad6f1 100644
 --- a/TeXmacs/progs/math/math-edit.scm
 +++ b/TeXmacs/progs/math/math-edit.scm
 @@ -129,7 +129,7 @@
@@ -34,8 +35,3 @@ index c3e7597f0..45e432db0 100644
    (let* ((c (tree-ref t 0))
           (l0 (concat-decompose c))
           (l2 (list-scatter l0 binary-relation? #t))
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-

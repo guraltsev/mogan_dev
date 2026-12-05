@@ -11,5 +11,6 @@ applies it to the checkout's working tree before building (`--no-fedora-patch` s
 - Extra system packages: `qt6-qtbase-private-devel`, `qt6-qtsvg-devel`, `qt6-qtnetworkauth-devel`,
   `qt6-qtdeclarative-devel`, `qt6-qttools-devel`, `harfbuzz-devel` (listed in `scripts/_lib.sh`).
 - Verified: the build finishes and the binary starts (`-headless -x` prints its output). The GUI and the test suites were not run.
-- Breaks Windows and macOS (no Qt download), so it is not an upstream change as written. The patches apply to
-  `da5358f37`; port them when the base moves (`patches/README.md`).
+- Breaks Windows and macOS (no Qt download), so it is not an upstream change as written, and not in the series.
+  The patch, `linux-system-qt.patch`, was made on `da5358f37` and applies to the series' base `d8788ffad` with all
+  its patches; port it when it stops applying (the build says so).

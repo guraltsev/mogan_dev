@@ -1,4 +1,4 @@
-From 115c45b0e047a274dd80ecc8b40b9362f63d1930 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gennady Uraltsev <gennady.uraltsev@gmail.com>
 Date: Sat, 17 Oct 2026 19:40:21 -0500
 Subject: [PATCH] Support amsmath aligned and gathered: gathered macro, LaTeX
@@ -27,6 +27,7 @@ Make gathered and aligned variants of each other, so that Ctrl+Tab on either one
 switches to the other.  Both take the same body, so the rows are kept.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Fork-Patch: amsmath-aligned-gathered
 ---
  TeXmacs/packages/environment/env-math.stem    | 16 +++++
  .../progs/latex/convert-latex-command-drd.scm |  4 +-
@@ -36,7 +37,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  5 files changed, 86 insertions(+), 5 deletions(-)
 
 diff --git a/TeXmacs/packages/environment/env-math.stem b/TeXmacs/packages/environment/env-math.stem
-index 5779262ef..e5f23c451 100644
+index 5779262ef9ec8faa4ea526123f5f16f1a49c4482..e5f23c4519abb373d0be4494ef9f834626421be3 100644
 --- a/TeXmacs/packages/environment/env-math.stem
 +++ b/TeXmacs/packages/environment/env-math.stem
 @@ -258,6 +258,22 @@
@@ -63,7 +64,7 @@ index 5779262ef..e5f23c451 100644
          (macro "ncol" "body" (document (aligned* (tformat (arg "body")))))
        ) ;assign
 diff --git a/TeXmacs/plugins/latex/progs/latex/convert-latex-command-drd.scm b/TeXmacs/plugins/latex/progs/latex/convert-latex-command-drd.scm
-index 94f4daaa5..2e0762c8d 100644
+index 94f4daaa5996ddb16b29e1b4068547d4cac60027..2e0762c8dbe4d25165faafe61cd878eb7b54a629 100644
 --- a/TeXmacs/plugins/latex/progs/latex/convert-latex-command-drd.scm
 +++ b/TeXmacs/plugins/latex/progs/latex/convert-latex-command-drd.scm
 @@ -454,8 +454,8 @@
@@ -78,7 +79,7 @@ index 94f4daaa5..2e0762c8d 100644
  
  (logic-group latex-environment-1% begin-otherlanguage begin-otherlanguage*
 diff --git a/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm b/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm
-index 5fbd54ac3..1823feb4d 100644
+index 5fbd54ac38e54455a8bcace7757c4ad8c5098efe..1823feb4d5d08c9115fb58b38c1e6e559334acaf 100644
 --- a/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm
 +++ b/TeXmacs/plugins/latex/progs/latex/convert-latex-drd.scm
 @@ -83,6 +83,8 @@
@@ -91,7 +92,7 @@ index 5fbd54ac3..1823feb4d 100644
    (begin-alignat* "amsmath")
    (begin-xalignat "amsmath")
 diff --git a/TeXmacs/progs/math/math-edit.scm b/TeXmacs/progs/math/math-edit.scm
-index c3e7597f0..1dca78a97 100644
+index 45e432db0669d6d01f2e8004726d085447cad6f1..77cf66946aa27a4bb13606960078b32367cbc893 100644
 --- a/TeXmacs/progs/math/math-edit.scm
 +++ b/TeXmacs/progs/math/math-edit.scm
 @@ -27,9 +27,11 @@
@@ -107,7 +108,7 @@ index c3e7597f0..1dca78a97 100644
  ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
  ;; Spaces
 diff --git a/src/Plugins/Tex/fromtex_post.cpp b/src/Plugins/Tex/fromtex_post.cpp
-index b28f0eb92..1f6a797e9 100644
+index 748019cd4f42a3557413d215a5f2f59c107e1fd9..798f85efad01eae97587abc05b6b6900a0e8db10 100644
 --- a/src/Plugins/Tex/fromtex_post.cpp
 +++ b/src/Plugins/Tex/fromtex_post.cpp
 @@ -256,10 +256,40 @@ trim_cell_spaces (tree t) {
@@ -203,7 +204,7 @@ index b28f0eb92..1f6a797e9 100644
          else if (u[i][0] == "stack") parse_pmatrix (r, u, i, "", "", "stack");
          else if (u[i][0] == "subarray")
            parse_pmatrix (r, u, i, "", "", "stack");
-@@ -923,6 +979,11 @@ finalize_layout (tree t) {
+@@ -947,6 +1003,11 @@ finalize_layout (tree t) {
          }
  
          if (v == tree (BEGIN, "displaymath")) v= tree (BEGIN, "equation*");
@@ -215,8 +216,3 @@ index b28f0eb92..1f6a797e9 100644
          if (v == tree (BEGIN, "math")) {
            r << tree (SET, MODE, "math");
            spc_flag= item_flag= false;
-
-base-commit: af724b028e555764ce7373c0792f9c71efd0e012
--- 
-2.55.0.windows.2
-
