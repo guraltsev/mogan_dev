@@ -1,9 +1,10 @@
 """`stack export` writes the series and the patch files from the commits of the checked-out branch.
 
 It is the only writer of patch files and writes the same bytes on every machine, so applying and exporting again
-changes no file, and a patch file changes only when its commit does. A commit without a `Fork-Patch:` trailer is a new
-patch, named and marked on the command line. The mark lives only in the series: changing it moves no patch file and
-no commit id. Builds are read-only views, so export refuses on a `build/` branch. Design:
+changes no file (a bracketed prefix of a commit subject, such as `[LaTeX]`, included), and a patch file changes only
+when its commit does. A commit without a `Fork-Patch:` trailer is a new patch, named and marked on the command line.
+The mark lives only in the series: changing it moves no patch file and no commit id. Builds are read-only views, so
+export refuses on a `build/` branch. Design:
 `_docs/design/001-patch-series-fork.md` ("Commands", "Patch format", "Change a mark").
 
 Tier: process (real git on temporary repositories).
@@ -21,7 +22,7 @@ class Export(unittest.TestCase):
     def setUp(self):
         self.fork = ToyFork()
         self.addCleanup(self.fork.close)
-        self.fork.add_patch("p1", "submit", {2: "two"})
+        self.fork.add_patch("p1", "submit", {2: "two"}, subject="[LaTeX] p1 change")
         self.fork.add_patch("p2", "carry", {10: "ten"})
         self.fork.write_builds("both: p1 p2\n")
 
@@ -33,9 +34,11 @@ class Export(unittest.TestCase):
         return patchstack.export(self.fork.series, self.fork.checkout, self.fork.scratch, **options)
 
     def test_apply_then_export_leaves_every_file_byte_identical(self):
-        """Exporting a freshly applied branch rewrites no byte of the series, the patches or the builds file."""
+        """Exporting a freshly applied branch rewrites no byte of the series, the patches or the builds file, and the
+        commits keep their subjects whole, a bracketed prefix included."""
         before = self.fork.snapshot()
         self.apply()
+        self.assertEqual(self.fork.subjects("main"), ["[LaTeX] p1 change", "p2 change"])
         self.export()
         self.assertEqual(self.fork.snapshot(), before)
 

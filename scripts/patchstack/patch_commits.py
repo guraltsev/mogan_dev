@@ -34,15 +34,17 @@ def apply_patches(worktree, patches):
     """Commits each (name, bytes) patch onto HEAD of `worktree` with `git am -3`, in order; returns the new HEAD.
 
     The committer is the patch's author and the commit date its author date, so the same patches on the same base
-    give the same commit ids on every machine. Settings that would add to a commit (message ids, signatures, hooks)
-    are switched off. On a patch that does not apply, the `git am` is aborted (HEAD stays at the patch before) and
+    give the same commit ids on every machine. The subject is kept whole: `--keep-non-patch` strips only `[PATCH]`,
+    not a prefix such as `[LaTeX]`. Settings that would add to a commit (message ids, signatures, hooks) are switched
+    off. On a patch that does not apply, the `git am` is aborted (HEAD stays at the patch before) and
     PatchFails names the patch.
     """
     for name, patch in patches:
         author_name, author_email = _patch_author(worktree, patch)
         env = dict(os.environ, GIT_COMMITTER_NAME=author_name, GIT_COMMITTER_EMAIL=author_email)
-        code, out, err = git_bytes(worktree, "am", "-3", "--committer-date-is-author-date", "--no-message-id",
-                                   "--no-keep-cr", "--no-gpg-sign", "--no-verify", "--quiet", input=patch, env=env)
+        code, out, err = git_bytes(worktree, "am", "-3", "--keep-non-patch", "--committer-date-is-author-date",
+                                   "--no-message-id", "--no-keep-cr", "--no-gpg-sign", "--no-verify", "--quiet",
+                                   input=patch, env=env)
         if code:
             git(worktree, "am", "--abort", check=False)
             raise PatchFails(name, err or out.decode("utf-8", "replace"))
