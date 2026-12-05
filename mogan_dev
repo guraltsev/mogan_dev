@@ -7,10 +7,6 @@ Where it sits: the one entry point of this repository; the commands live in scri
     mogan_dev run [--mode MODE] [--checkout DIR | --build NAME] [--isolated] [--] [MOGAN ARGUMENTS...]
     mogan_dev configure                          (Windows: configure src/ only)
     mogan_dev worktree add REF | build REF [MODE] [--clean] [--no-fedora-patch] | remove REF [--force]
-    mogan_dev sync-main
-    mogan_dev prune-merged [--apply] [--remote] [--author NAME]
-    mogan_dev fork-readme [--commit]
-    mogan_dev make-patches [--base REF] [BRANCH...]
     mogan_dev stack apply [--build NAME] [--worktree NAME] [--discard] | export [--worktree NAME] [--name NAME --mark MARK]
                     | roll [REF] [--worktree NAME] | check | pr NAME | diff [OLD] [NEW] [--build NAME]
 
@@ -18,7 +14,6 @@ MODE is release, releasedbg (default on Linux) or debug (Linux only); on Windows
 Run `mogan_dev COMMAND --help` for the options of a command; scripts/README.md has the overview.
 """
 import argparse
-import subprocess
 import sys
 from pathlib import Path
 
@@ -27,8 +22,6 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from mogan_dev.build import DEFAULT_MODE, build, configure_windows, run_mogan  # noqa: E402
 from mogan_dev.common import SRC, ToolError  # noqa: E402
-from mogan_dev.fork import prune_merged, sync_main  # noqa: E402
-from mogan_dev.patches import make_patches  # noqa: E402
 from mogan_dev.stack import apply_named_build, named_build_checkout, stack_command  # noqa: E402
 from mogan_dev.worktrees import add_worktree, build_worktree, remove_worktree  # noqa: E402
 
@@ -66,17 +59,8 @@ def _dispatch(args):
             build_worktree(args.ref, args.mode, args.clean, not args.no_fedora_patch)
         else:
             remove_worktree(args.ref, args.force)
-    elif args.command == "sync-main":
-        sync_main()
-    elif args.command == "prune-merged":
-        prune_merged(args.apply, args.remote, args.author)
-    elif args.command == "stack":
-        stack_command(args)
-    elif args.command == "fork-readme":
-        script = ROOT / "scripts" / "update-fork-readme.py"
-        sys.exit(subprocess.run([sys.executable, str(script), *args.rest]).returncode)
     else:
-        make_patches(args.branches, args.base)
+        stack_command(args)
 
 
 def _run_command(argv):
@@ -114,9 +98,7 @@ On Linux Mogan reads its data from <checkout>/TeXmacs, so Scheme and style edits
 """
 
 EPILOG = """Typical session:
-  mogan_dev sync-main            take in new upstream commits (on branch main of src/)
-  mogan_dev prune-merged         list branches whose PR upstream has merged; add --apply to delete them
-  mogan_dev fork-readme --commit refresh the patch table in src/README.md and commit it
+  mogan_dev stack apply          make main of src/ from changes/series
   mogan_dev build && mogan_dev run
 
 `mogan_dev COMMAND --help` explains one command; scripts/README.md has the overview."""
@@ -165,29 +147,6 @@ def _parser():
     wt_remove.add_argument("ref", help="branch or commit given to `worktree add`")
     wt_remove.add_argument("--force", action="store_true", help="discard uncommitted changes")
 
-    command("sync-main", "merge new upstream commits into the fork's main",
-            "Fetches upstream, moves the mirror branch upstream-main to upstream/main, and merges it into main with a "
-            "merge commit.\nHistory only grows; nothing is rewritten. Run in src/ on branch main with a clean tree.\n"
-            "On a conflict it stops with the merge open: resolve, `git add`, `git commit`.\nIt pushes nothing.")
-    prune = command("prune-merged", "list (or delete) local pr/* branches whose PR upstream has merged",
-                    "Asks GitHub (needs `gh`, logged in) which of your PRs to MoganLab/mogan were merged, and lists the "
-                    "local branches of them.\nUpstream squashes PRs, so git cannot tell by itself. Deleting is safe for main: "
-                    "the content is already in it.\nWithout --apply it only lists.")
-    prune.add_argument("--apply", action="store_true", help="delete the local branches (default: only list)")
-    prune.add_argument("--remote", action="store_true", help="with --apply: also delete the copies on the fork (github/)")
-    prune.add_argument("--author", default="guraltsev", help="GitHub user whose PRs count (default: %(default)s)")
-    readme = command("fork-readme", "regenerate the fork section at the top of src/README.md",
-                     "Writes which upstream commit the fork is based on and a table of the patches (pr/* branches in main), "
-                     "with their PR status from GitHub (needs `gh`).\nRun on main after sync-main and prune-merged. "
-                     "Options go to scripts/update-fork-readme.py:\n  --commit   also commit README.md\n"
-                     "  --author NAME, --fork-url URL")
-    readme.add_argument("rest", nargs=argparse.REMAINDER, help="options for update-fork-readme.py")
-    patches = command("make-patches", "save pr/* branches as patch files",
-                      "Writes each branch as a `git format-patch` series into changes/<name>/patches/ with a README that "
-                      "records the upstream\ncommit it applies to, so the work survives if the branch is deleted. changes/<name>/ "
-                      "must exist already.\nWith no BRANCH, every local pr/* branch is exported.")
-    patches.add_argument("--base", default="upstream/main", help="branch the PRs are meant for (default: %(default)s)")
-    patches.add_argument("branches", nargs="*", metavar="BRANCH", help="e.g. pr/fix-x")
     _add_stack_parser(command)
     return parser
 
