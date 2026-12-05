@@ -1,12 +1,15 @@
-# Job 02: the patch-stack core and `mogan_dev stack`
+# Job 02: the patch-stack core, named builds, and `mogan_dev stack`
 
 ## Delivers
 
-The package `scripts/patchstack/` (Python standard library, no import from `mogan_dev`) and the five commands
-`./mogan_dev stack apply | export | roll | pr | diff`, exactly as `_docs/design/001-patch-series-fork.md` describes
-them: series file with `# upstream:` and `# base:` headers, one `changes/<name>/<name>.patch` per change, the
-`Fork-Patch: <name>` trailer, the stable `format-patch` options, reproducible `git am`, the refusal to discard
-unexported work, `--worktree NAME`. The existing commands stay as they are.
+The package `scripts/patchstack/` (Python standard library, no import from `mogan_dev`) and the six commands
+`./mogan_dev stack apply | export | roll | check | pr | diff`, exactly as `_docs/design/001-patch-series-fork.md`
+describes them: series file with `# upstream:` and `# base:` headers, one `changes/<name>/<name>.patch` per change,
+the builds file `changes/builds` (include lists, applied in series order, branches `build/<name>`), the
+`Fork-Patch: <name>` trailer, the stable `format-patch` options, reproducible `git am`, the generated branch `main`
+and the work branches `work/<task>`, the refusal to discard unexported work, export refusing on `build/` branches,
+`check` in a temporary worktree that moves no branch, `--worktree NAME`, `--build NAME`. The existing commands stay
+as they are.
 
 ## Read first
 
@@ -18,6 +21,7 @@ The design note (decided: do not reopen it), `.agents/jobs/README.md`, `_docs/st
 May change: `scripts/patchstack/` (new), `mogan_dev` (the `stack` command and its help), `tests/patchstack/` (new),
 `scripts/README.md` (a section for `stack`). May not change: `changes/`, `src/` branches, the other commands.
 The Fedora-patch reversal before `apply`/`roll` is in the Mogan adapter (`scripts/mogan_dev/`), not in the core.
+The temporary worktree of `check` goes in `worktrees/` and is removed afterwards, also on failure.
 
 ## Done when
 
