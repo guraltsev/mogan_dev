@@ -10,24 +10,35 @@ change, by me or by an agent, travels and is reviewed like any other file of thi
 
 ### Concepts
 
-Five things, nothing else:
+Six things, nothing else:
 
 - **The series**: `changes/series`, a plain text file. Two header lines name the upstream and the upstream commit
-  the patches apply to; then one patch per line, in the order they apply. It is the only record of what the fork is.
+  the patches apply to; then one patch per line, in the order they apply: its mark, then its path relative to
+  `changes/`. `#` starts a comment. It is the only record of what the fork is.
 
   ```
   # upstream: https://github.com/MoganLab/mogan main
   # base: d8788ffad79571a69bab6afbc7431ab2a75101bf
-  skip-remote-cursors-on-repaint/skip-remote-cursors-on-repaint.patch
-  delay-toolbar-refresh/delay-toolbar-refresh.patch
+  submit  skip-remote-cursors-on-repaint/skip-remote-cursors-on-repaint.patch
+  submit  delay-toolbar-refresh/delay-toolbar-refresh.patch
+  carry   user-keyboard-layer/user-keyboard-layer.patch
   ...
   ```
 
-  Lines are paths relative to `changes/`, one patch file each, `#` starts a comment: the layout of a quilt series
-  file, so the series stays readable without our tool. A patch's name is its file name without `.patch`.
-- **A patch**: `changes/<name>/<name>.patch`, one commit in `git format-patch` form, next to that change's `pr.md`,
-  `bug.md` and notes. One change is one patch (the rule already followed: one commit per change). A change directory
-  whose patch is not in the series is parked (`unapplied-qt-unicode-key-input`) or merged upstream (a record).
+  A patch's name is its file name without `.patch`.
+- **A patch**: `changes/<name>/<name>.patch`, one commit in `git format-patch` form, next to that change's notes.
+  One change is one patch (the rule already followed: one commit per change). A change directory whose patch is not
+  in the series is parked (`unapplied-qt-unicode-key-input`) or merged upstream (a record).
+- **A mark**, the first word of each series line, one of two values:
+  - `submit`: meant for upstream. It has `pr.md` and `bug.md`, `stack pr` makes its PR branch, and a roll expects it
+    to be merged some day.
+  - `carry`: kept in the fork indefinitely (upstream will not take it, or it is mine only). No PR branch, no PR text;
+    a roll never expects it to merge.
+
+  The mark changes over a patch's life (a carried patch offered upstream later, a rejected one carried): changing it
+  is a one-word edit of the series line, reviewed as a one-line diff. It is not in the patch or its commit, so the
+  patch file and the commit hashes do not change. There are no other states: whether a PR is open, closed or under
+  review is GitHub's business and `pr.md`'s.
 - **`main`**: branch `main` in `src/` = the base commit plus every patch of the series, in order, built by the tool.
   It is generated: anyone with this repository rebuilds it bit for bit, so it is reset on every rebuild and the owner
   force-pushes it to the fork (see "Publishing").
@@ -47,7 +58,7 @@ matter: patches always apply in series order, so the series stays the one place 
 
 ```
 # name: included patches (applied in series order)
-upstream:
+vanilla:
 latex-only: latex-matrix-envs latex-nested-norms latex-left-double-bar amsmath-aligned-gathered
 ```
 
@@ -65,6 +76,8 @@ latex-only: latex-matrix-envs latex-nested-norms latex-left-double-bar amsmath-a
   adapter applies it to the working tree of any checkout it builds on Fedora, as today; "the Fedora patch plus one
   fix" is the build `<that fix>` built on Fedora.
 - When a roll drops a merged patch, `export` removes its name from every build line too, and lists where.
+- Marks and builds are independent: a build lists patches by name whatever their mark, and changing a mark changes no
+  build.
 
 ### Commands
 
@@ -74,9 +87,9 @@ Six, under `./mogan_dev stack`. They act on `src/`; with `--worktree NAME` on a 
 |---|---|
 | `stack apply [--build NAME]` | Fetch the base if missing; reset `main` (or `build/NAME`) to it; `git am -3` its patches in series order. Refuses if the branch holds commits not exported yet, or the tree is dirty. |
 | `stack export` | Write the series, every patch, and the build lines of dropped patches, from the commits `base..main`. The only writer of patch files. Refuses on a `build/` branch. |
-| `stack roll [REF]` | Fetch upstream; `git rebase` `main` onto REF (default: the upstream branch tip); if clean, export, then `check`. Reports the patches git dropped because upstream already has them. |
-| `stack check` | Apply `main` and every build in a temporary worktree, without moving any branch; report each as applies / fails at patch X. Exit status non-zero if one fails. |
-| `stack pr NAME` | Make `pr/NAME` = base + that patch alone, without the tool's trailer. Fails with a clear message if the patch needs an earlier one. |
+| `stack roll [REF]` | Fetch upstream; `git rebase` `main` onto REF (default: the upstream branch tip); if clean, export, then `check`. Reports the patches git dropped because upstream already has them, `submit` and `carry` apart (a dropped `carry` patch is unexpected and is flagged for a look). |
+| `stack check` | The status listing and health check in one: the base, the `submit` patches and the `carry` patches as two groups (a `submit` patch without `pr.md` is noted), then `main` and every build applied in a temporary worktree, without moving any branch, each reported as applies / fails at patch X. Exit status non-zero if one fails. |
+| `stack pr NAME` | Make `pr/NAME` = base + that patch alone, without the tool's trailer. Refuses a `carry` patch (change its mark first), and fails with a clear message if the patch needs an earlier one. |
 | `stack diff [OLD] [NEW] [--build NAME]` | `git range-diff` between `main` (or the build) as the series defines it at two revisions of this repository (default `origin/main` and the working tree). The review view. |
 
 Everything else is plain git: resolving a conflict (`git rebase --continue`, `--skip`), editing a commit
@@ -84,7 +97,8 @@ Everything else is plain git: resolving a conflict (`git rebase --continue`, `--
 
 The commit-to-file mapping is a trailer in each commit message, `Fork-Patch: <name>`. It survives rebase, amend and
 cherry-pick, so export knows which file a commit belongs to even after it is reordered or reworded. A commit without
-the trailer is a new patch: export asks for `--name` and appends it to the series at its position in `main`.
+the trailer is a new patch: export asks for `--name` and `--mark` and adds its line to the series at its position in
+`main`.
 
 ### Patch format: small, stable diffs for review
 
@@ -131,16 +145,21 @@ builds, `pr.md`, `bug.md`, notes) and goes through `llm-pr open`, with `stack ch
 `./mogan_dev stack diff main pr/<task>` (the range-diff) next to the plain diff, merges, runs `stack apply`. Nothing
 of `src/` crosses accounts.
 
-**Upstream PR (owner).** `./mogan_dev stack pr <name>`; `git -C src push github pr/<name>`;
+**Change a mark.** Edit the first word of the patch's line in `changes/series`; for `carry` to `submit`, add
+`pr.md` and `bug.md` in the same change. Nothing else moves: no patch file, no hash, no build.
+
+**Upstream PR (owner, `submit` patches).** `./mogan_dev stack pr <name>`; `git -C src push github pr/<name>`;
 `gh pr create --repo MoganLab/mogan --head guraltsev:pr/<name> --body-file changes/<name>/pr.md`. An agent prepares
 `pr.md`, `bug.md` and checks that `stack pr` succeeds; it cannot push. Revising after review: edit the patch as above,
-`stack pr <name>` again, the owner force-pushes that PR branch.
+`stack pr <name>` again, the owner force-pushes that PR branch. Rejected upstream: change the mark to `carry`.
 
 **Merged upstream.** The next `roll` drops it by itself when upstream's change has the same content (git skips a
 patch whose content is already upstream, also when merged inside a larger commit; reproduced). Merged in another form:
 a conflict in that patch; `git rebase --skip`. Export removes the line from the series, its name from the builds, and
 the patch file, keeps the change directory as the record, and lists what it dropped; the agent or owner adds the name
-to the "Merged upstream" line of `changes/README.md`. No GitHub query is needed.
+to the "Merged upstream" line of `changes/README.md`. No GitHub query is needed. This is expected only of `submit`
+patches; a `carry` patch dropped this way means upstream did the same thing on its own, and the roll report says so
+apart so it is checked rather than taken for granted.
 
 **Publishing (owner).** `main` on the fork is generated, so publishing is a force-push, made safe two ways:
 
@@ -184,7 +203,8 @@ A second real user is the trigger to move it into its own repository with its ow
 4. Job 03: `build --build` and `run --build` in the Mogan adapter.
 5. Job 04: tag the current `main` `archive/main-merged`; build the new `main` from the nine `pr/*` branches in the
    order of `main-port`, export, and prove `git diff main-port main` is empty. Commit the series, the nine patches and
-   a builds file with `upstream:`; remove the old `patches/` folders. Undo: revert the commit and reset `main` to the
+   a builds file with `vanilla:`, each patch marked as decided in that job; remove the old `patches/` folders.
+   Undo: revert the commit and reset `main` to the
    tag; the `pr/*` branches are untouched.
 6. Job 05: remove `sync-main`, `prune-merged`, `make-patches`, `fork-readme` and their tests; rewrite the
    documentation and the branch rules (AGENTS fragment, knowledge note).
@@ -217,7 +237,9 @@ one case per behaviour: apply builds one commit per line at the recorded base, w
 `apply --build` applies only the listed patches, in series order whatever the line's order; apply then export leaves
 the files byte-identical; export refuses on a build branch; a roll drops a patch upstream already has and removes it
 from the series and the build lines; a roll that conflicts leaves the files untouched; `check` reports a build that
-lacks a patch another one needs, and moves no branch; `pr` gives one commit without the trailer, and refuses a patch
+lacks a patch another one needs, lists `submit` and `carry` patches apart, and moves no branch; changing a mark
+leaves every patch file and commit hash unchanged; a roll reports a dropped `carry` patch apart from dropped
+`submit` ones; `pr` gives one commit without the trailer, refuses a `carry` patch, and refuses a patch
 that needs an earlier one; `apply` refuses to discard unexported commits; `diff` shows only the changed patch.
 In `tests/mogan_dev/`: `build --build` uses its own checkout. Release tier, once in job 04: the converted series
 reproduces `main-port`'s tree. The tests of the removed commands go with them (L3).
@@ -233,7 +255,10 @@ content edit rewrites, in every patch, the commit hash, the `index` lines, the `
 signature and the generated README.
 
 **Requirements.** Few commands and concepts; a core that works for any upstream, with Mogan as an adapter; agents
-deliver only files of this repository, as readable diffs; the owner can turn any patch into an upstream PR; merged
+deliver only files of this repository, as readable diffs; some patches will never be accepted upstream and are
+carried indefinitely, so rolling forward is a recurring, permanent cost and must stay cheap: readable per-patch diffs
+of each roll (`git range-diff`) and conflicts resolved once, in one place, matter most; each patch is marked as meant
+for upstream or carried, and the mark can change; the owner can turn any `submit` patch into an upstream PR; merged
 patches are dropped; named subsets of the patches can be built side by side and are checked on every roll; the fork's
 `main` is the base plus all patches; standard tools before own code.
 
@@ -254,7 +279,7 @@ patches are dropped; named subsets of the patches can be built side by side and 
   (not verified: StGit is not installed here). Plain `git rebase` already drops merged
   patches and `git format-patch`/`git am` already convert; our code is the glue between them, not a replacement.
 - quilt (`sudo dnf install quilt`): patches on a plain tree, no three-way merge (conflicts become `.rej` files), poor on
-  Windows. Its series layout is kept, the tool is not.
+  Windows. Its one-patch-per-line series file is the model for ours, with a mark column quilt would not read.
 - `gbp pq` (Debian), TopGit, git-branchless, Gerrit: tied to Debian packaging, unmaintained dependency graphs, no
   export, or a server. Not a fit.
 - Builds as quilt-style guards on series lines, or as separate series files: guards put build logic into the
@@ -276,7 +301,9 @@ dependency lists (order in the series is enough; `check` catches a build missing
 patch that cannot stand alone); exclude lists in builds (one mode is enough); editing on build branches (every patch is
 in `main`); the GitHub query of `prune-merged` (git detects merged content; the agent has no `gh` login); the
 generated fork section of `src/README.md` (it is a commit inside `main` that every apply would have to regenerate;
-the series is the list); `patches/README.md` per change (the series header says how to apply).
+the series is the list); `patches/README.md` per change (the series header says how to apply); quilt compatibility of
+the series file (the mark column is worth more than reading the file with quilt); PR states in the mark (open,
+rejected, under review live on GitHub and in `pr.md`).
 
 ## What we are not deciding
 
@@ -291,4 +318,4 @@ the series is the list); `patches/README.md` per change (the series header says 
   several commits: dependency records or StGit.
 - Most builds turn out to be "all but X": add an exclude form.
 - `git range-diff` turns out unreadable for real rolls: reconsider StGit's or a per-patch view.
-- Upstream accepts most patches quickly, leaving one or two: the series and its tool may be more than the work needs.
+- A mark needs a third value (for example a patch kept only until a known upstream release): then states, not marks.

@@ -4,7 +4,8 @@
 
 `changes/series` with base `d8788ffad` (or the base of `pr/port-patches` as merged) and the nine unmerged changes,
 each as `changes/<name>/<name>.patch` with its `Fork-Patch` trailer, written by `./mogan_dev stack export`;
-`changes/builds` with the one build `upstream:` (nothing applied); the
+each line marked `submit` or `carry` as the owner decided (ask before the job if the owner has not; default `submit`
+for a change with `pr.md`); `changes/builds` with the one build `vanilla:` (nothing applied); the
 Fedora build patch as `changes/linux-system-qt/linux-system-qt.patch` (not in the series) with `build` reading it
 there; `.gitattributes` with `*.patch -text`. The old `changes/*/patches/` folders are removed in the same commit.
 

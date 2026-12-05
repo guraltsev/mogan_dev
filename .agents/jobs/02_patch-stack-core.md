@@ -4,11 +4,12 @@
 
 The package `scripts/patchstack/` (Python standard library, no import from `mogan_dev`) and the six commands
 `./mogan_dev stack apply | export | roll | check | pr | diff`, exactly as `_docs/design/001-patch-series-fork.md`
-describes them: series file with `# upstream:` and `# base:` headers, one `changes/<name>/<name>.patch` per change,
+describes them: series file with `# upstream:` and `# base:` headers and a `submit`/`carry` mark on each line, one `changes/<name>/<name>.patch` per change,
 the builds file `changes/builds` (include lists, applied in series order, branches `build/<name>`), the
 `Fork-Patch: <name>` trailer, the stable `format-patch` options, reproducible `git am`, the generated branch `main`
 and the work branches `work/<task>`, the refusal to discard unexported work, export refusing on `build/` branches,
-`check` in a temporary worktree that moves no branch, `--worktree NAME`, `--build NAME`. The existing commands stay
+`check` in a temporary worktree that moves no branch, `--worktree NAME`, `--build NAME`; `check` as the status listing (marks in two groups), `pr` refusing
+`carry` patches, `roll` reporting dropped `carry` patches apart. The existing commands stay
 as they are.
 
 ## Read first

@@ -5,7 +5,7 @@
 The commands `sync-main`, `prune-merged`, `make-patches` and `fork-readme` are removed with their code
 (`scripts/mogan_dev/fork.py`, `make_patches` in `patches.py`, `scripts/update-fork-readme.py`) and their tests (L3).
 The documentation describes only the series workflow: `scripts/README.md`, `changes/README.md` (status, how a
-change is recorded, `changes/builds`), `README.md` ("Setting up `src/`": no `upstream-main`; `stack apply`). The branch rules in
+change is recorded, the `submit`/`carry` marks, `changes/builds`), `README.md` ("Setting up `src/`": no `upstream-main`; `stack apply`). The branch rules in
 `.agents/agents.md.d/25-mogan-checkout.md` say: the series is the truth, `main` and `build/<name>` are generated from it
 (work committed on `main` is exported before the next apply; `build/` branches are never committed on), `pr/<name>` is made by
 `stack pr` and deleted after; then `agenttools agents-md build`. Knowledge note K-20261201-5fca63dc is rewritten (same
