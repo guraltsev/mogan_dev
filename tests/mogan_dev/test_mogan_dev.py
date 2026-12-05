@@ -1,4 +1,5 @@
-"""Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings, patch application.
+"""Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings, patch application,
+the main checkout seen from a worktree of this repository.
 
 Run: python3 -m unittest discover -s tests/mogan_dev
 """
@@ -10,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from mogan_dev import patches, system, worktrees  # noqa: E402
+from mogan_dev import common, patches, system, worktrees  # noqa: E402
 
 
 class OsRelease(unittest.TestCase):
@@ -60,6 +61,27 @@ class WorktreeListing(unittest.TestCase):
 
     def test_a_detached_worktree_has_no_branch(self):
         self.assertNotIn("branch", worktrees.parse_worktree_list(self.LISTING)[2])
+
+
+class MainCheckout(unittest.TestCase):
+    """The Mogan clone `src/` and the Mogan worktrees `worktrees/` are gitignored and exist only in the main checkout
+    of this repository, so the tool finds them there also when it runs from a worktree of this repository."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.main = Path(folder.name).resolve() / "repo"
+        self.main.mkdir()
+        git = lambda *a: subprocess.run(["git", *a], cwd=self.main, check=True, capture_output=True)  # noqa: E731
+        git("init", "-q")
+        git("-c", "user.email=t@example.org", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base")
+        git("worktree", "add", "-q", ".worktrees/task", "-b", "task")
+
+    def test_a_repository_worktree_leads_to_the_main_checkout(self):
+        self.assertEqual(common.main_checkout(self.main / ".worktrees" / "task"), self.main)
+
+    def test_the_main_checkout_leads_to_itself(self):
+        self.assertEqual(common.main_checkout(self.main), self.main)
 
 
 class FedoraPatch(unittest.TestCase):
