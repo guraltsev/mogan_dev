@@ -40,6 +40,30 @@ def stack_command(args):
         raise ToolError(str(error)) from None
 
 
+def named_build_checkout(name):
+    """The Mogan worktree of the named build `name` of changes/builds: worktrees/build-<name>, branch build/<name>.
+
+    Each named build has its own checkout and so its own build folder: it never overwrites `src/` or another build.
+    """
+    return WORKTREES / f"build-{name}"
+
+
+def apply_named_build(name):
+    """Makes branch build/<name> from the series, checked out in `named_build_checkout(name)`; returns that checkout.
+
+    The worktree is created if missing; the Fedora build patch is taken out of it first (the build puts it back). Raises
+    ToolError when the build is unknown, a patch does not apply, or the branch holds commits not exported yet.
+    """
+    need_mogan_clone()
+    checkout = _checkout(named_build_checkout(name).name, create=True)
+    revert_fedora_patch(checkout)
+    try:
+        patchstack.apply(SERIES, checkout, _branch(name, None), WORKTREES, name)
+    except patchstack.StackError as error:
+        raise ToolError(str(error)) from None
+    return checkout
+
+
 def _checkout(worktree, create):
     """The Mogan checkout to act on: `src/`, or the Mogan worktree `worktrees/<worktree>` (made if `create`)."""
     if not worktree:
