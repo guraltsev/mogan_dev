@@ -37,8 +37,11 @@ def apply_fedora_patch(checkout):
 def revert_fedora_patch(checkout):
     """Takes the Fedora build patch out of the working tree of `checkout` where it is applied, on any system.
 
-    The `stack` commands need a clean tree; the next build applies the patch again.
+    The `stack` commands need a clean tree; the next build applies the patch again. A tree without uncommitted
+    changes is left alone: there the patch, if present, is part of the checked-out commit, not added by a build.
     """
+    if git_ok("diff", "--quiet", "HEAD", cwd=checkout):
+        return
     for patch in sorted(FEDORA_CHANGE.glob("0*.patch"), reverse=True):
         if git_ok("apply", "--reverse", "--check", str(patch), cwd=checkout):
             git("apply", "--reverse", str(patch), cwd=checkout)

@@ -131,6 +131,18 @@ class FedoraPatch(unittest.TestCase):
         patches.apply_fedora_patch(self.checkout)
         self.assertEqual((self.checkout / "f.txt").read_text(), "one\n")
 
+    def test_taking_the_patch_out_restores_the_committed_files(self):
+        patches.is_fedora = lambda: True
+        patches.apply_fedora_patch(self.checkout)
+        patches.revert_fedora_patch(self.checkout)
+        self.assertEqual((self.checkout / "f.txt").read_text(), "one\n")
+
+    def test_a_patch_committed_in_the_checkout_is_not_taken_out(self):
+        (self.checkout / "f.txt").write_text("two\n")
+        self.git("commit", "-q", "-am", "the patch, committed")
+        patches.revert_fedora_patch(self.checkout)
+        self.assertEqual((self.checkout / "f.txt").read_text(), "two\n")
+
     def test_a_patch_that_does_not_fit_stops_with_an_error(self):
         patches.is_fedora = lambda: True
         (self.checkout / "f.txt").write_text("other\n")
