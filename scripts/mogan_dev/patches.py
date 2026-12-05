@@ -10,8 +10,8 @@ from .common import ROOT, SRC, ToolError, git, git_ok
 from .system import is_fedora
 
 CHANGES = ROOT / "changes"
-# The change whose patches let Mogan build against the system Qt on Fedora.
-FEDORA_CHANGE = CHANGES / "linux-system-qt" / "patches"
+# The change whose patch (linux-system-qt.patch) lets Mogan build against the system Qt on Fedora.
+FEDORA_CHANGE = CHANGES / "linux-system-qt"
 
 
 def apply_fedora_patch(checkout):
@@ -19,17 +19,17 @@ def apply_fedora_patch(checkout):
 
     A patch that is already applied is skipped, so running a build twice is safe. Raises ToolError when a patch
     neither applies nor is applied (the checkout has moved on: the patch has to be ported, see
-    changes/linux-system-qt/patches/README.md).
+    changes/linux-system-qt/status.md).
     """
     if not is_fedora():
         return
-    for patch in sorted(FEDORA_CHANGE.glob("0*.patch")):
+    for patch in sorted(FEDORA_CHANGE.glob("*.patch")):
         # A reverse dry run succeeds exactly when the patch is already in the tree.
         if git_ok("apply", "--reverse", "--check", str(patch), cwd=checkout):
             continue
         if not git_ok("apply", "--check", str(patch), cwd=checkout):
             raise ToolError(f"the Fedora build patch {patch} does not apply to {checkout}; port it "
-                            f"({FEDORA_CHANGE / 'README.md'}) or build with --no-fedora-patch")
+                            f"({FEDORA_CHANGE / 'status.md'}) or build with --no-fedora-patch")
         git("apply", str(patch), cwd=checkout)
         print(f"applied {patch.name} to {checkout}")
 
@@ -42,7 +42,7 @@ def revert_fedora_patch(checkout):
     """
     if git_ok("diff", "--quiet", "HEAD", cwd=checkout):
         return
-    for patch in sorted(FEDORA_CHANGE.glob("0*.patch"), reverse=True):
+    for patch in sorted(FEDORA_CHANGE.glob("*.patch"), reverse=True):
         if git_ok("apply", "--reverse", "--check", str(patch), cwd=checkout):
             git("apply", "--reverse", str(patch), cwd=checkout)
             print(f"took {patch.name} out of {checkout} (the build puts it back)")

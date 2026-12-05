@@ -1,4 +1,4 @@
-From d30ddf2f0e5ca922f29c8fc204694bde48f5c504 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: "Gennady Uraltsev (Claude)" <gennady.uraltsev+claude@gmail.com>
 Date: Fri, 4 Dec 2026 00:23:14 -0600
 Subject: [PATCH] Build on Linux against the system Qt
@@ -25,7 +25,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
  6 files changed, 25 insertions(+), 7 deletions(-)
 
 diff --git a/xmake/requires.lua b/xmake/requires.lua
-index 883dcfc0d..fb82f2d0b 100644
+index 883dcfc0dcad1b7c2e2bf33091f40e282f676053..fb82f2d0b1f38ef9551359780590ea4023995422 100644
 --- a/xmake/requires.lua
 +++ b/xmake/requires.lua
 @@ -62,7 +62,6 @@ add_requires("argh v1.3.2")
@@ -37,7 +37,7 @@ index 883dcfc0d..fb82f2d0b 100644
      add_requires("glfw")
  end
 diff --git a/xmake/targets/libmogan.lua b/xmake/targets/libmogan.lua
-index 366a2020b..ca79862b8 100644
+index 366a2020b034dd68abd6397100e0ee90f80c9b8a..ca79862b8c2bb88f0c698866752f7afb7c1bdf1b 100644
 --- a/xmake/targets/libmogan.lua
 +++ b/xmake/targets/libmogan.lua
 @@ -48,7 +48,7 @@ target("libmogan") do
@@ -50,7 +50,7 @@ index 366a2020b..ca79862b8 100644
          set_kind("static")
      else
 diff --git a/xmake/targets/qwkcore.lua b/xmake/targets/qwkcore.lua
-index 3a277bd83..f42267b68 100644
+index 3a277bd834e2c71c848be702ca4a8bf47a511943..f42267b682850d587575a37e7646cc8163cb6619 100644
 --- a/xmake/targets/qwkcore.lua
 +++ b/xmake/targets/qwkcore.lua
 @@ -23,7 +23,12 @@ target("QWKCore")
@@ -78,7 +78,7 @@ index 3a277bd83..f42267b68 100644
                  table.insert(private_paths, path.join(headers_path, module, qt_version, module))
                  table.insert(private_paths, path.join(headers_path, module, qt_version))
 diff --git a/xmake/targets/qwkwidgets.lua b/xmake/targets/qwkwidgets.lua
-index 181695c3d..289bbae33 100644
+index 181695c3d54556c657075eb552a90b77b54e1d35..289bbae3360b2f1e7e3d97428110a528153496a9 100644
 --- a/xmake/targets/qwkwidgets.lua
 +++ b/xmake/targets/qwkwidgets.lua
 @@ -24,7 +24,12 @@ target("QWKWidgets")
@@ -106,7 +106,7 @@ index 181695c3d..289bbae33 100644
                  table.insert(private_paths, path.join(headers_path, module, qt_version, module))
                  table.insert(private_paths, path.join(headers_path, module, qt_version))
 diff --git a/xmake/targets/stem.lua b/xmake/targets/stem.lua
-index 05753749e..0d1e6555a 100644
+index 05753749ec10e7ac825950feeded74e98d700207..0d1e6555ab3fe1511b72bf04410bb2872a3832e4 100644
 --- a/xmake/targets/stem.lua
 +++ b/xmake/targets/stem.lua
 @@ -149,10 +149,13 @@ target("stem") do
@@ -125,7 +125,7 @@ index 05753749e..0d1e6555a 100644
          add_packages("glfw")
      end
 diff --git a/xmake/tests.lua b/xmake/tests.lua
-index a26a05309..be7673697 100644
+index a26a053097dbc69dc8b05365abdb04ac1ac55bdb..be76736970cf21564f9c8abc0f93f8ad7b439934 100644
 --- a/xmake/tests.lua
 +++ b/xmake/tests.lua
 @@ -25,7 +25,7 @@ function add_target_cpp_test(filepath, dep1, dep2)
@@ -146,8 +146,3 @@ index a26a05309..be7673697 100644
          if not is_plat("windows") then
              add_syslinks("pthread")
          end
-
-base-commit: da5358f37d716ed584b5efbd889de08df7d7ac98
--- 
-2.56.1
-
