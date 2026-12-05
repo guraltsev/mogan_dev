@@ -1,6 +1,6 @@
 # 001: The fork is a patch series in this repository; its branches are rebuilt from it
 
-Status: proposed, 2026-12-04. Supersedes the "rolling fork" rules (knowledge note K-20261201-5fca63dc) once accepted.
+Status: accepted by the owner, 2026-12-04. Supersedes the "rolling fork" rules (knowledge note K-20261201-5fca63dc) once accepted.
 
 This repository keeps my changes to an upstream project (Mogan STEM) that are not merged upstream yet. Today they
 live as branches in the gitignored clone `src/`; this note moves them into files committed here, so that every
@@ -169,7 +169,7 @@ apart so it is checked rather than taken for granted.
 2. Push with a lease on what was last seen: `git -C src push --force-with-lease=main:github/main github main` (after
    `git fetch github`). If anything else moved the fork's `main`, the push fails instead of erasing it.
 
-Builds are local by default; push `build/<name>` the same way only when someone needs it.
+Builds are local: a build is only for the owner's machine, and distributing a binary brings the GPL's obligations (source offer), so no build branch or binary is pushed or shared without the owner deciding that.
 
 **Verified after every `apply` or `roll` that changes the base**: `stack check` (every build applies); the build of
 `main` (`./mogan_dev build`); `tests/headless-conversion/run-tests.sh`; the Mogan tests the touched patches carry.
@@ -307,7 +307,7 @@ rejected, under review live on GitHub and in `pr.md`).
 
 ## What we are not deciding
 
-- Whether this repository or its series is public, and which builds, if any, are pushed to the fork.
+- Whether this repository or its series is public.
 - A dependency notation between patches; upstream PRs that need two patches (stacked PRs).
 - How Windows runs `roll`; it needs only `apply`.
 
