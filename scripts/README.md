@@ -26,6 +26,8 @@ mogan_dev/                    this repository (notes and scripts)
 | Run it (GUI, `-headless -c`, `-headless -x`)       | `./mogan_dev run [--isolated] [mogan args]`                  |
 | Build another branch/commit beside main            | `./mogan_dev worktree add <ref>`, then `worktree build <ref> [mode]` |
 | Run that build                                     | `./mogan_dev run --checkout worktrees/<name> ...`            |
+| Build a named build of `changes/builds`            | `./mogan_dev build [mode] --build NAME` (in `worktrees/build-NAME`) |
+| Run that build                                     | `./mogan_dev run --build NAME ...`                           |
 | Throw a worktree away when done                    | `./mogan_dev worktree remove <ref> [--force]`                |
 | Merge new upstream commits into main               | `./mogan_dev sync-main` (`know search "rolling fork"`)       |
 | Refresh the fork README section                    | `./mogan_dev fork-readme [--commit]`                         |
@@ -145,6 +147,8 @@ adapter `scripts/mogan_dev/stack.py`.
 - On a conflict `roll` stops inside `git rebase` in the checkout: resolve, `git rebase --continue` (or `--skip`),
   then `stack export` and `stack check`.
 - `apply`, `export` and `roll` first take the Fedora build patch out of the tree; `build` puts it back.
+- `build --build NAME` runs `stack apply --build NAME` in the Mogan worktree `worktrees/build-NAME` (made if missing)
+  and builds there, so a named build never touches `src/` or its build folder; `run --build NAME` starts it.
 - Tests: `python3 -m unittest discover -s tests/patchstack` (toy git repositories).
 
 ## Troubleshooting

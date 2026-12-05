@@ -1,8 +1,11 @@
 """Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings, patch application,
-the main checkout seen from a worktree of this repository.
+the main checkout seen from a worktree of this repository; and of named builds (`build --build`, `run --build`).
 
 Run: python3 -m unittest discover -s tests/mogan_dev
+
+Tier: process (real git on temporary repositories, and mogan_dev run as a program).
 """
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -128,11 +131,69 @@ class FedoraPatch(unittest.TestCase):
         patches.apply_fedora_patch(self.checkout)
         self.assertEqual((self.checkout / "f.txt").read_text(), "one\n")
 
+    def test_taking_the_patch_out_restores_the_committed_files(self):
+        patches.is_fedora = lambda: True
+        patches.apply_fedora_patch(self.checkout)
+        patches.revert_fedora_patch(self.checkout)
+        self.assertEqual((self.checkout / "f.txt").read_text(), "one\n")
+
+    def test_a_patch_committed_in_the_checkout_is_not_taken_out(self):
+        (self.checkout / "f.txt").write_text("two\n")
+        self.git("commit", "-q", "-am", "the patch, committed")
+        patches.revert_fedora_patch(self.checkout)
+        self.assertEqual((self.checkout / "f.txt").read_text(), "two\n")
+
     def test_a_patch_that_does_not_fit_stops_with_an_error(self):
         patches.is_fedora = lambda: True
         (self.checkout / "f.txt").write_text("other\n")
         with self.assertRaises(patches.ToolError):
             patches.apply_fedora_patch(self.checkout)
+
+
+class NamedBuild(unittest.TestCase):
+    """`build --build NAME` makes the named build of changes/builds in the Mogan worktree worktrees/build-<name> and
+    builds there, so src/ and its build folder stay as they are; `run --build NAME` starts the program of that worktree.
+
+    The tool runs as a program on a copy of this repository whose src/ is a toy clone without xmake.lua, so the build
+    stops, naming the checkout it would build, before xmake is called.
+    """
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        base = Path(folder.name).resolve()
+        self.repo = base / "repo"
+        source = Path(__file__).resolve().parents[2]
+        shutil.copytree(source / "scripts", self.repo / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copy(source / "mogan_dev", self.repo / "mogan_dev")
+        git = lambda *a, cwd: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True,  # noqa: E731
+                                             text=True).stdout.strip()
+        upstream = base / "upstream"
+        upstream.mkdir()
+        git("init", "-q", "-b", "main", cwd=upstream)
+        (upstream / "f.txt").write_text("one\n")
+        git("add", "f.txt", cwd=upstream)
+        git("-c", "user.email=t@example.org", "-c", "user.name=t", "commit", "-q", "-m", "base", cwd=upstream)
+        git("clone", "-q", str(upstream), str(self.repo / "src"), cwd=base)
+        self.git = git
+        changes = self.repo / "changes"
+        changes.mkdir()
+        (changes / "series").write_text(f"# upstream: {upstream} main\n# base: {git('rev-parse', 'HEAD', cwd=upstream)}\n")
+        (changes / "builds").write_text("upstream:\n")
+
+    def mogan_dev(self, *args):
+        return subprocess.run([sys.executable, str(self.repo / "mogan_dev"), *args], capture_output=True, text=True)
+
+    def test_build_builds_the_named_build_in_its_own_worktree(self):
+        result = self.mogan_dev("build", "--build", "upstream")
+        worktree = self.repo / "worktrees" / "build-upstream"
+        self.assertIn(f"not a Mogan checkout: {worktree}", result.stderr)
+        self.assertEqual(self.git("branch", "--show-current", cwd=worktree), "build/upstream")
+        self.assertEqual(self.git("branch", "--show-current", cwd=self.repo / "src"), "main")
+
+    def test_run_starts_the_program_of_the_named_build(self):
+        result = self.mogan_dev("run", "--build", "upstream")
+        self.assertIn(f"not built: {self.repo / 'worktrees' / 'build-upstream' / 'build'}", result.stderr)
 
 
 if __name__ == "__main__":

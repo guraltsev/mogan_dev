@@ -3,8 +3,8 @@
 
 Where it sits: the one entry point of this repository; the commands live in scripts/mogan_dev/.
 
-    mogan_dev build [MODE] [--clean] [--checkout DIR] [--no-fedora-patch]
-    mogan_dev run [--mode MODE] [--checkout DIR] [--isolated] [--] [MOGAN ARGUMENTS...]
+    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME] [--no-fedora-patch]
+    mogan_dev run [--mode MODE] [--checkout DIR | --build NAME] [--isolated] [--] [MOGAN ARGUMENTS...]
     mogan_dev configure                          (Windows: configure src/ only)
     mogan_dev worktree add REF | build REF [MODE] [--clean] [--no-fedora-patch] | remove REF [--force]
     mogan_dev sync-main
@@ -29,7 +29,7 @@ from mogan_dev.build import DEFAULT_MODE, build, configure_windows, run_mogan  #
 from mogan_dev.common import SRC, ToolError  # noqa: E402
 from mogan_dev.fork import prune_merged, sync_main  # noqa: E402
 from mogan_dev.patches import make_patches  # noqa: E402
-from mogan_dev.stack import stack_command  # noqa: E402
+from mogan_dev.stack import apply_named_build, named_build_checkout, stack_command  # noqa: E402
 from mogan_dev.worktrees import add_worktree, build_worktree, remove_worktree  # noqa: E402
 
 
@@ -54,7 +54,9 @@ def main(argv):
 def _dispatch(args):
     """Calls the function behind the parsed command."""
     if args.command == "build":
-        build(args.mode, Path(args.checkout).resolve(), args.clean, not args.no_fedora_patch)
+        # A named build is first made from the series in its own worktree, then built there.
+        checkout = apply_named_build(args.build) if args.build else Path(args.checkout).resolve()
+        build(args.mode, checkout, args.clean, not args.no_fedora_patch)
     elif args.command == "configure":
         configure_windows()
     elif args.command == "worktree":
@@ -85,6 +87,8 @@ def _run_command(argv):
             mode, argv = argv[1], argv[2:]
         elif argv[0] == "--checkout" and len(argv) > 1:
             checkout, argv = Path(argv[1]).resolve(), argv[2:]
+        elif argv[0] == "--build" and len(argv) > 1:
+            checkout, argv = named_build_checkout(argv[1]), argv[2:]
         elif argv[0] == "--isolated":
             isolated, argv = True, argv[1:]
         elif argv[0] == "--":
@@ -95,13 +99,14 @@ def _run_command(argv):
     return run_mogan(argv, mode, checkout, isolated)
 
 
-RUN_HELP = """usage: mogan_dev run [--mode MODE] [--checkout DIR] [--isolated] [--] [MOGAN ARGUMENTS...]
+RUN_HELP = """usage: mogan_dev run [--mode MODE] [--checkout DIR | --build NAME] [--isolated] [--] [MOGAN ARGUMENTS...]
 
 Start the Mogan built by `mogan_dev build`. Everything after the options below is handed to Mogan itself
 (for example `-headless -x "(display 1)"`), so Mogan's own options need no `--`.
 
   --mode MODE      which build to start: release, releasedbg (default on Linux), debug (Linux only)
   --checkout DIR   start the build of another checkout, for example worktrees/<name> (default: src/)
+  --build NAME     start the named build NAME made by `mogan_dev build --build NAME` (worktrees/build-NAME)
   --isolated       use an empty user directory and style cache for this run (deleted afterwards)
   --               end of options; the rest goes to Mogan
 
@@ -136,7 +141,10 @@ def _parser():
     build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE, help="release, releasedbg or debug (Linux only) "
                            f"(default: {DEFAULT_MODE})")
     build_cmd.add_argument("--clean", action="store_true", help="force a full reconfigure (Linux)")
-    build_cmd.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
+    where = build_cmd.add_mutually_exclusive_group()
+    where.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
+    where.add_argument("--build", metavar="NAME", help="make the named build NAME of changes/builds in the worktree "
+                       "worktrees/build-NAME (stack apply --build NAME) and build it there")
     build_cmd.add_argument("--no-fedora-patch", action="store_true", help="do not apply changes/linux-system-qt/")
 
     command("run", "start the built Mogan", RUN_HELP)
