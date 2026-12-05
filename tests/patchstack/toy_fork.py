@@ -75,15 +75,16 @@ class ToyFork:
         git(self.upstream, "commit", "-q", "-am", message)
         return git(self.upstream, "rev-parse", "HEAD")
 
-    def add_patch(self, name, mark, edits, on=None):
+    def add_patch(self, name, mark, edits, on=None, subject=None):
         """Writes changes/<name>/<name>.patch editing `edits` ({line: text}) and appends its line to the series.
 
         The patch is made on top of the previous `add_patch` (or of commit `on`), with the trailer `Fork-Patch: name`.
+        Its commit subject is `subject`, by default "<name> change".
         """
         if on:
             git(self.maker, "switch", "-q", "--detach", on)
         self._write_lines(self.maker, edits, start=self.maker / "f.txt")
-        git(self.maker, "commit", "-q", "-am", f"{name} change\n\nFork-Patch: {name}")
+        git(self.maker, "commit", "-q", "-am", f"{subject or name + ' change'}\n\nFork-Patch: {name}")
         folder = self.changes / name
         folder.mkdir(exist_ok=True)
         (folder / f"{name}.patch").write_text(git(self.maker, *DESIGN_FORMAT_PATCH, "HEAD") + "\n")
