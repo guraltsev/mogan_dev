@@ -1,6 +1,6 @@
 # 001: The fork is a patch series in this repository; its branches are rebuilt from it
 
-Status: accepted by the owner, 2026-12-04. Supersedes the "rolling fork" rules (knowledge note K-20261201-5fca63dc) once accepted.
+Status: accepted, 2026-12-04 (by the owner). Supersedes the "rolling fork" rules of knowledge note K-20261201-5fca63dc.
 
 This repository keeps my changes to an upstream project (Mogan STEM) that are not merged upstream yet. Today they
 live as branches in the gitignored clone `src/`; this note moves them into files committed here, so that every
