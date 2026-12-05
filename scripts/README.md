@@ -1,9 +1,9 @@
 # Scripts
 
 `mogan_dev` in the repository root is the one tool for building and running Mogan (MoganSTEM) on Linux and on
-Windows, for temporary git worktrees, for keeping the fork in step with upstream, and for exporting PR branches as
-patch files. It needs only Python 3.9 or newer. On Windows `mogan.cmd` forwards to it. Its code is in
-`scripts/mogan_dev/`; `update-fork-readme.py` is the one helper that stays a separate script.
+Windows, for temporary git worktrees, and for the fork as a patch series (`stack`). It needs only Python 3.9 or
+newer. On Windows `mogan.cmd` forwards to it. Its code is in `scripts/mogan_dev/`, with the general core of `stack` in
+`scripts/patchstack/`.
 
 Everything here assumes the layout of this repository (see `../README.md`):
 
@@ -11,7 +11,8 @@ Everything here assumes the layout of this repository (see `../README.md`):
 mogan_dev/                    this repository (notes and scripts)
   mogan_dev                    the tool (mogan.cmd on Windows)
   scripts/                    <- you are here
-  changes/<name>/             per-change notes; patches/ is written by `mogan_dev make-patches`
+  changes/series, builds      the fork: its patches in order, and named subsets of them
+  changes/<name>/             one change: its patch <name>.patch (written by `mogan_dev stack export`) and notes
   src/                        the Mogan clone (gitignored; the only permanent checkout)
     build/                    its build output
   worktrees/                  temporary Mogan worktrees (gitignored; made by `mogan_dev worktree`)
@@ -29,10 +30,10 @@ mogan_dev/                    this repository (notes and scripts)
 | Build a named build of `changes/builds`            | `./mogan_dev build [mode] --build NAME` (in `worktrees/build-NAME`) |
 | Run that build                                     | `./mogan_dev run --build NAME ...`                           |
 | Throw a worktree away when done                    | `./mogan_dev worktree remove <ref> [--force]`                |
-| Merge new upstream commits into main               | `./mogan_dev sync-main` (`know search "rolling fork"`)       |
-| Refresh the fork README section                    | `./mogan_dev fork-readme [--commit]`                         |
-| Delete branches whose PR upstream merged           | `./mogan_dev prune-merged` (dry run; `--apply`, `--remote`)  |
-| Save `pr/*` branches as portable patch files       | `./mogan_dev make-patches [--base REF] [pr/<name>...]`       |
+| Make `main` of `src/` from the series              | `./mogan_dev stack apply`                                    |
+| Move the fork onto new upstream commits            | `./mogan_dev stack roll`                                     |
+| Save edits made on `main` as patch files           | `./mogan_dev stack export`                                   |
+| The other `stack` commands                         | see [The patch series](#the-patch-series-stack)              |
 | Only configure xmake on Windows, no build          | `mogan_dev configure`                                        |
 | Run the tests of the tool itself                   | `python3 -m unittest discover -s tests/mogan_dev`           |
 | Run the local conversion tests                     | `tests/headless-conversion/run-tests.sh`                    |
@@ -43,12 +44,12 @@ for `./mogan_dev`. `scripts/mogan.sh` is shorthand for `mogan_dev run`, so tests
 
 ## Linux
 
-- On Fedora, `build` applies `changes/linux-system-qt/patches/` to the checkout's working tree first (it builds
+- On Fedora, `build` applies `changes/linux-system-qt/linux-system-qt.patch` to the checkout's working tree first (it builds
   against the system Qt; see `changes/linux-system-qt/status.md`); `--no-fedora-patch` skips it. Other systems
   are never patched.
 - Prerequisites: xmake, a C++ toolchain and a few system libraries. On Fedora `build` checks them
   (`FEDORA_BUILD_DEPS` in `scripts/mogan_dev/system.py`) and prints the `sudo dnf install ...` line for what is
-  missing; elsewhere see `src/devel/Develop_on_Linux.md`. The fork commands need `gh`, logged in.
+  missing; elsewhere see `src/devel/Develop_on_Linux.md`.
   The first build downloads and builds the other packages into `~/.xmake/packages` (long, once per user); later
   builds and every worktree reuse them.
 - xmake's log is `.temp/xmake/build.log` (one per build) and its temporary files go to `.temp/xmake/tmp`;
@@ -109,21 +110,6 @@ a commit id; characters illegal in folder names (`/ : * ? " < > |` and spaces) b
 ./mogan_dev run --checkout worktrees/pr-latex-matrix-envs     # Windows: worktrees\pr-latex-matrix-envs\build\dist-releasedbg\bin\MoganSTEM.exe
 ./mogan_dev worktree remove pr/latex-matrix-envs
 ```
-
-## Patches
-
-`make-patches [BRANCH...]` snapshots `pr/*` branches as `git format-patch` series so the work survives if a branch
-is deleted and can be ported to a different upstream commit. With no arguments it processes every local `pr/*`
-branch.
-
-- Output goes to `changes/<name>/patches/` (`<name>` = branch name without `pr/`).
-  That directory **must already exist** (create `changes/<name>/` with its `pr.md`/`bug.md` first),
-  otherwise the command stops with an error.
-- Patches are generated from the merge base with `--base REF` (default `upstream/main`). The base commit is
-  recorded in each patch as a `base-commit:` trailer.
-- Each `patches/` folder is wiped and regenerated, and gets a generated `README.md` with the
-  upstream base commit and the `git am` commands to re-apply the series. Do not edit these by hand;
-  re-run the command after the branch changes.
 
 ## The patch series (`stack`)
 
