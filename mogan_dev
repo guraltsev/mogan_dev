@@ -11,6 +11,8 @@ Where it sits: the one entry point of this repository; the commands live in scri
     mogan_dev prune-merged [--apply] [--remote] [--author NAME]
     mogan_dev fork-readme [--commit]
     mogan_dev make-patches [--base REF] [BRANCH...]
+    mogan_dev stack apply [--build NAME] [--worktree NAME] [--discard] | export [--worktree NAME] [--name NAME --mark MARK]
+                    | roll [REF] [--worktree NAME] | check | pr NAME | diff [OLD] [NEW] [--build NAME]
 
 MODE is release, releasedbg (default on Linux) or debug (Linux only); on Windows the default is release.
 Run `mogan_dev COMMAND --help` for the options of a command; scripts/README.md has the overview.
@@ -27,6 +29,7 @@ from mogan_dev.build import DEFAULT_MODE, build, configure_windows, run_mogan  #
 from mogan_dev.common import SRC, ToolError  # noqa: E402
 from mogan_dev.fork import prune_merged, sync_main  # noqa: E402
 from mogan_dev.patches import make_patches  # noqa: E402
+from mogan_dev.stack import stack_command  # noqa: E402
 from mogan_dev.worktrees import add_worktree, build_worktree, remove_worktree  # noqa: E402
 
 
@@ -65,6 +68,8 @@ def _dispatch(args):
         sync_main()
     elif args.command == "prune-merged":
         prune_merged(args.apply, args.remote, args.author)
+    elif args.command == "stack":
+        stack_command(args)
     elif args.command == "fork-readme":
         script = ROOT / "scripts" / "update-fork-readme.py"
         sys.exit(subprocess.run([sys.executable, str(script), *args.rest]).returncode)
@@ -175,7 +180,45 @@ def _parser():
                       "must exist already.\nWith no BRANCH, every local pr/* branch is exported.")
     patches.add_argument("--base", default="upstream/main", help="branch the PRs are meant for (default: %(default)s)")
     patches.add_argument("branches", nargs="*", metavar="BRANCH", help="e.g. pr/fix-x")
+    _add_stack_parser(command)
     return parser
+
+
+def _add_stack_parser(command):
+    """Adds `stack` and its six actions (the fork as the patch series changes/series)."""
+    stack = command("stack", "the fork as the patch series changes/series (apply, export, roll, check, pr, diff)",
+                    "changes/series lists the patches of the fork in order on a recorded upstream base; changes/builds "
+                    "names subsets of them.\nThe branches of src/ are made from these files: main (all patches), "
+                    "build/<name> (a build), work/<name> (--worktree),\npr/<name> (one patch). "
+                    "Design: _docs/design/001-patch-series-fork.md.")
+    actions = stack.add_subparsers(dest="action", required=True, metavar="ACTION")
+
+    def worktree_option(parser):
+        """--worktree: act on the Mogan worktree worktrees/NAME (branch work/NAME) instead of src/."""
+        parser.add_argument("--worktree", metavar="NAME",
+                            help="act on the Mogan worktree worktrees/NAME, branch work/NAME (default: src/, main)")
+
+    apply = actions.add_parser("apply", help="reset main (or build/NAME, work/NAME) to the base plus its patches")
+    apply.add_argument("--build", metavar="NAME", help="make build/NAME: only the patches changes/builds lists for it")
+    worktree_option(apply)
+    apply.add_argument("--discard", action="store_true", help="replace the branch even if it holds unexported commits")
+    export = actions.add_parser("export", help="write the series, the patch files and the builds file from the "
+                                "commits of the checked-out branch")
+    worktree_option(export)
+    export.add_argument("--name", help="name of the new patch (a commit without a Fork-Patch trailer)")
+    export.add_argument("--mark", choices=["submit", "carry"], help="mark of the new patch")
+    roll = actions.add_parser("roll", help="rebase main onto upstream (default: its tip), then export and check")
+    roll.add_argument("ref", nargs="?", help="upstream commit to move onto (default: the upstream branch tip)")
+    worktree_option(roll)
+    check = actions.add_parser("check", help="list the submit and carry patches; check main and every build apply")
+    pr = actions.add_parser("pr", help="make pr/NAME = the base plus that submit patch alone, for an upstream PR")
+    pr.add_argument("name", help="patch name (its file name without .patch)")
+    diff = actions.add_parser("diff", help="git range-diff of main (or a build) between two revisions of the series")
+    diff.add_argument("old", nargs="?", default="origin/main", help="revision of this repository (default: %(default)s)")
+    diff.add_argument("new", nargs="?", help="revision of this repository (default: the files on disk)")
+    diff.add_argument("--build", metavar="NAME", help="compare build NAME instead of main")
+    for parser in (check, pr, diff):
+        parser.set_defaults(worktree=None)
 
 
 if __name__ == "__main__":

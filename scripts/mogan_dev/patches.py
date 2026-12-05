@@ -1,6 +1,7 @@
 """Patch files: export the `pr/*` branches as patches, and apply the Fedora build patch to a checkout.
 
-Where it sits: `make-patches` is a stand-alone command; `apply_fedora_patch` runs at the start of a Linux build.
+Where it sits: `make-patches` is a stand-alone command; `apply_fedora_patch` runs at the start of a Linux build, and
+`revert_fedora_patch` before the `stack` commands that need a clean tree.
 """
 import datetime
 import shutil
@@ -31,6 +32,17 @@ def apply_fedora_patch(checkout):
                             f"({FEDORA_CHANGE / 'README.md'}) or build with --no-fedora-patch")
         git("apply", str(patch), cwd=checkout)
         print(f"applied {patch.name} to {checkout}")
+
+
+def revert_fedora_patch(checkout):
+    """Takes the Fedora build patch out of the working tree of `checkout` where it is applied, on any system.
+
+    The `stack` commands need a clean tree; the next build applies the patch again.
+    """
+    for patch in sorted(FEDORA_CHANGE.glob("0*.patch"), reverse=True):
+        if git_ok("apply", "--reverse", "--check", str(patch), cwd=checkout):
+            git("apply", "--reverse", str(patch), cwd=checkout)
+            print(f"took {patch.name} out of {checkout} (the build puts it back)")
 
 
 def make_patches(branches, base_ref="upstream/main"):
