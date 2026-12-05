@@ -123,6 +123,30 @@ branch.
   upstream base commit and the `git am` commands to re-apply the series. Do not edit these by hand;
   re-run the command after the branch changes.
 
+## The patch series (`stack`)
+
+`stack` keeps the fork as files of this repository: `changes/series` lists the patches in the order they apply on a
+recorded upstream base, each marked `submit` (meant for upstream) or `carry` (kept in the fork), and `changes/builds`
+names subsets of them. The branches of `src/` are made from these files, never the other way round. The decisions
+are in `_docs/design/001-patch-series-fork.md`; the code is the general core `scripts/patchstack/` and the Mogan
+adapter `scripts/mogan_dev/stack.py`.
+
+| Command | Does |
+|---|---|
+| `stack apply [--build NAME] [--worktree NAME] [--discard]` | Makes `main` (or `build/NAME`, or `work/NAME` in `worktrees/NAME`) = base + patches. Refuses a dirty tree and unexported commits (`--discard` drops them; `git reflog` keeps them). |
+| `stack export [--worktree NAME] [--name NAME --mark MARK]` | Writes the series, the patch files and the builds file from the checked-out branch. A commit without a `Fork-Patch:` trailer needs `--name` and `--mark`. Refuses on `build/` branches. |
+| `stack roll [REF] [--worktree NAME]` | Rebases onto REF (default: the upstream tip), exports, checks; reports patches upstream already has, `submit` and `carry` apart. |
+| `stack check` | Lists the base and the `submit` and `carry` patches; applies `main` and every build in a temporary worktree; fails if one does not apply. |
+| `stack pr NAME` | Makes `pr/NAME` = base + that `submit` patch alone, without the trailer. |
+| `stack diff [OLD] [NEW] [--build NAME]` | `git range-diff` of `main` (or the build) between two revisions of this repository (default `origin/main` and the files on disk). |
+
+- The commands act on `src/`; `--worktree NAME` acts on the Mogan worktree `worktrees/NAME` (made by `apply`).
+  Temporary worktrees go to `worktrees/` and are removed afterwards.
+- On a conflict `roll` stops inside `git rebase` in the checkout: resolve, `git rebase --continue` (or `--skip`),
+  then `stack export` and `stack check`.
+- `apply`, `export` and `roll` first take the Fedora build patch out of the tree; `build` puts it back.
+- Tests: `python3 -m unittest discover -s tests/patchstack` (toy git repositories).
+
 ## Troubleshooting
 
 - **Windows: build fails with stale or odd configuration:** the build already forces a clean
