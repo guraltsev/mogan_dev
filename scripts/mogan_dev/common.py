@@ -6,12 +6,28 @@ import subprocess
 import sys
 from pathlib import Path
 
-# The repository holding these notes and scripts (two levels above scripts/mogan_dev/).
+
+
+def main_checkout(checkout):
+    """The main checkout of this repository, seen from `checkout` (the main checkout or one of its git worktrees).
+
+    It is the folder above `git rev-parse --git-common-dir`. When `checkout` is not a git checkout (a copy of the
+    files), it is `checkout` itself.
+    """
+    probe = subprocess.run(["git", "-C", str(checkout), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                           capture_output=True, text=True)
+    if probe.returncode:
+        return checkout
+    return Path(probe.stdout.strip()).resolve().parent
+
+
+# The checkout of this repository that runs (two levels above scripts/mogan_dev/): its files (changes/, scripts/) are
+# the ones used, also in a worktree of this repository.
 ROOT = Path(__file__).resolve().parents[2]
-# The Mogan clone (gitignored): the only permanent checkout.
-SRC = ROOT / "src"
-# Temporary worktrees of the Mogan clone (gitignored).
-WORKTREES = ROOT / "worktrees"
+# The Mogan clone (gitignored): the only permanent checkout. It is in the main checkout of this repository.
+SRC = main_checkout(ROOT) / "src"
+# Temporary worktrees of the Mogan clone (gitignored), in the main checkout of this repository.
+WORKTREES = main_checkout(ROOT) / "worktrees"
 # Logs and scratch files of builds (gitignored through .git/info/exclude).
 TEMP = ROOT / ".temp"
 
