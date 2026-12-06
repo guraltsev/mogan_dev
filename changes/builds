@@ -1,2 +1,2 @@
 # name: included patches (applied in series order)
-vanilla:
+vanilla: xmake-qt-6-11

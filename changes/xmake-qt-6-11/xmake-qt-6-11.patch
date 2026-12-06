@@ -1,0 +1,118 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Gennady Uraltsev (Claude)" <gennady.uraltsev+claude@gmail.com>
+Date: Sun, 6 Dec 2026 09:31:45 -0600
+Subject: [PATCH] Build with Qt 6.11.3 downloaded by xmake, never the system Qt
+
+Require qt6widgets 6.11.3 with system=false, so xmake always installs
+Qt through aqt into its package folder: a system Qt (e.g. Fedora's
+6.11 in /usr) is never picked up, and the binary loads Qt's plugins
+only from that copy. Add 6.11.3 to the qt6base and qt6lib recipes.
+
+Qt 6.11 has no QtBodymovin (the module is QtLottie now); no source
+uses it, so it leaves the link lines. On Linux libmupdf.a needs
+harfbuzz, which Qt 6.11 no longer brings in.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Fork-Patch: xmake-qt-6-11
+---
+ xmake/packages/q/qt6base/xmake.lua | 1 +
+ xmake/packages/q/qt6lib/xmake.lua  | 1 +
+ xmake/requires.lua                 | 4 ++--
+ xmake/targets/libmogan.lua         | 2 +-
+ xmake/targets/stem.lua             | 5 ++++-
+ xmake/tests.lua                    | 4 ++--
+ 6 files changed, 11 insertions(+), 6 deletions(-)
+
+diff --git a/xmake/packages/q/qt6base/xmake.lua b/xmake/packages/q/qt6base/xmake.lua
+index 732c7d4bdca53324efa3b78f06d9bc76799931be..8671c9adf4b0db4a47e57f6ac0b7ca46876e1895 100644
+--- a/xmake/packages/q/qt6base/xmake.lua
++++ b/xmake/packages/q/qt6base/xmake.lua
+@@ -27,6 +27,7 @@ package("qt6base")
+     add_versions("6.8.3", "dummy")
+     add_versions("6.9.0", "dummy")
+     add_versions("6.9.1", "dummy")
++    add_versions("6.11.3", "dummy")
+ 
+     on_install("windows|x64,linux|x86_64,linux|arm64,macosx,mingw|x86_64@windows,linux,macosx", function (package)
+         package:base():script("install")(package)
+diff --git a/xmake/packages/q/qt6lib/xmake.lua b/xmake/packages/q/qt6lib/xmake.lua
+index b20b2017d4565af7068ef1733840bf176babe01a..05339c4f7aa7517d8981c1fb6fa0adb2852aa6e1 100644
+--- a/xmake/packages/q/qt6lib/xmake.lua
++++ b/xmake/packages/q/qt6lib/xmake.lua
+@@ -32,6 +32,7 @@ package("qt6lib")
+     add_versions("6.8.3", "dummy")
+     add_versions("6.9.0", "dummy")
+     add_versions("6.9.1", "dummy")
++    add_versions("6.11.3", "dummy")
+ 
+     on_load(function (package)
+         package:add("deps", "qt6base", {debug = package:is_debug(), version = package:version_str()})
+diff --git a/xmake/requires.lua b/xmake/requires.lua
+index 883dcfc0dcad1b7c2e2bf33091f40e282f676053..ee09aa2221d9d0dd78ed93ad7dd15a385a81c0c7 100644
+--- a/xmake/requires.lua
++++ b/xmake/requires.lua
+@@ -61,8 +61,8 @@ end
+ add_requires("argh v1.3.2")
+ 
+ if has_config("qt_frontend") then
+-    QT6_VERSION="6.8.3"
+-    add_requires("qt6widgets "..QT6_VERSION)
++    QT6_VERSION="6.11.3"
++    add_requires("qt6widgets "..QT6_VERSION, {system=false})
+ elseif not is_plat("wasm") then -- WASM GLFW is in EMCC
+     add_requires("glfw")
+ end
+diff --git a/xmake/targets/libmogan.lua b/xmake/targets/libmogan.lua
+index 366a2020b034dd68abd6397100e0ee90f80c9b8a..ca79862b8c2bb88f0c698866752f7afb7c1bdf1b 100644
+--- a/xmake/targets/libmogan.lua
++++ b/xmake/targets/libmogan.lua
+@@ -48,7 +48,7 @@ target("libmogan") do
+         add_rules("qt.static")
+         --add_packages("qt6base", "qt6core", "qt6gui", "qt6widgets")
+         add_frameworks("QtGui", "QtWidgets", "QtCore", "QtPrintSupport", "QtSvg", "QtNetwork", "QtNetworkAuth")
+-        add_frameworks("QtQml", "QtQuick", "QtQuickWidgets", "QtBodymovin")
++        add_frameworks("QtQml", "QtQuick", "QtQuickWidgets")
+     elseif has_config("cli_frontend") then
+         set_kind("static")
+     else
+diff --git a/xmake/targets/stem.lua b/xmake/targets/stem.lua
+index 05753749ec10e7ac825950feeded74e98d700207..0d1e6555ab3fe1511b72bf04410bb2872a3832e4 100644
+--- a/xmake/targets/stem.lua
++++ b/xmake/targets/stem.lua
+@@ -149,10 +149,13 @@ target("stem") do
+             add_rules("qt.widgetapp")
+         end
+         add_frameworks("QtGui", "QtWidgets", "QtCore", "QtPrintSupport", "QtSvg", "QtNetwork", "QtNetworkAuth")
+-        add_frameworks("QtQml", "QtQuick", "QtBodymovin")
++        add_frameworks("QtQml", "QtQuick")
+     end
+ 
+     add_packages("mupdf")
++    if is_plat("linux") and has_config("qt_frontend") then
++        add_syslinks("harfbuzz") -- libmupdf.a needs it; Qt no longer brings it in
++    end
+     if not has_config("qt_frontend") and not has_config("cli_frontend") and not is_plat("wasm") then -- WASM GLFW is in EMCC
+         add_packages("glfw")
+     end
+diff --git a/xmake/tests.lua b/xmake/tests.lua
+index a26a053097dbc69dc8b05365abdb04ac1ac55bdb..be76736970cf21564f9c8abc0f93f8ad7b439934 100644
+--- a/xmake/tests.lua
++++ b/xmake/tests.lua
+@@ -25,7 +25,7 @@ function add_target_cpp_test(filepath, dep1, dep2)
+         end
+         add_rules("qt.console")
+         add_frameworks("QtGui", "QtWidgets", "QtCore", "QtPrintSupport", "QtSvg", "QtTest", "QtNetwork")
+-        add_frameworks("QtQml", "QtQuick", "QtQuickWidgets", "QtBodymovin")
++        add_frameworks("QtQml", "QtQuick", "QtQuickWidgets")
+         if not is_plat("windows") then
+             add_syslinks("pthread")
+         end
+@@ -79,7 +79,7 @@ function add_target_cpp_bench(filepath, dep)
+         end
+         add_rules("qt.console")
+         add_frameworks("QtGui", "QtWidgets", "QtCore", "QtPrintSupport", "QtSvg", "QtTest", "QtNetwork")
+-        add_frameworks("QtQml", "QtQuick", "QtQuickWidgets", "QtBodymovin")
++        add_frameworks("QtQml", "QtQuick", "QtQuickWidgets")
+         if not is_plat("windows") then
+             add_syslinks("pthread")
+         end

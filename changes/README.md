@@ -26,8 +26,7 @@ commit hash; for `carry` to `submit`, add `pr.md` and `bug.md` in the same chang
 `builds` names subsets of the series, one per line: the name, a colon, and the patches it includes (by name, in any
 order; they always apply in series order). `../mogan_dev build --build <name>` makes the branch `build/<name>` in the
 Mogan worktree `worktrees/build-<name>` and builds it there; `stack check` checks that every build applies. Today
-there is one build, `vanilla` (upstream with no patch). The Fedora build patch, `linux-system-qt/linux-system-qt.patch`,
-is not in the series: the build applies it on Fedora to whatever it builds.
+there is one build, `vanilla`: upstream with only `xmake-qt-6-11`, the patch that makes it build with xmake's own Qt.
 
 ## How a change is recorded
 
@@ -68,6 +67,7 @@ Retired: `archive/latex-user-table-envs`, the old integration branch (all its pa
 | `latex-nested-norms/` | 9 | `carry` | LaTeX nested-norm import/export |
 | `latex-left-double-bar/` | 10 | `carry` | `fromtex.cpp` |
 | `latex-matrix-envs/` | 11 | `carry` | `fromtex_post.cpp`, `convert-latex-tmtex.scm`, `convert-latex-drd.scm`, test `7002.scm` |
+| `xmake-qt-6-11/` | | `carry` | xmake: Qt 6.11.3 from aqt, never the system Qt |
 | `issue-delete-style-cache/` | issue | no (no patch) | | |
 
 

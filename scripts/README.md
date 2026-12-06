@@ -44,9 +44,9 @@ for `./mogan_dev`. `scripts/mogan.sh` is shorthand for `mogan_dev run`, so tests
 
 ## Linux
 
-- On Fedora, `build` applies `changes/linux-system-qt/linux-system-qt.patch` to the checkout's working tree first (it builds
-  against the system Qt; see `changes/linux-system-qt/status.md`); `--no-fedora-patch` skips it. Other systems
-  are never patched.
+- Qt is never the system's: the `carry` patch `xmake-qt-6-11` makes xmake download Qt 6.11.3 into its package folder
+  (`changes/xmake-qt-6-11/status.md`). A checkout without it (upstream alone) picks up a system Qt and fails on
+  Fedora; the `vanilla` build therefore includes it.
 - Prerequisites: xmake, a C++ toolchain and a few system libraries. On Fedora `build` checks them
   (`FEDORA_BUILD_DEPS` in `scripts/mogan_dev/system.py`) and prints the `sudo dnf install ...` line for what is
   missing; elsewhere see `src/devel/Develop_on_Linux.md`.
@@ -75,13 +75,13 @@ for `./mogan_dev`. `scripts/mogan.sh` is shorthand for `mogan_dev run`, so tests
   logs) run `mogan_dev build` and keep the window open at the end.
 - Each mode keeps its own object directory, so switching between `release` and `releasedbg` reconfigures but does not
   throw away the other mode's compiled objects.
-- Prerequisites: Visual Studio 2022 C++ toolchain, xmake, git, Python, and Qt 6.8.3 (MSVC 2022 x64) at
-  `%LOCALAPPDATA%\Qt\6.8.3\msvc2022_64`. If Qt is missing, the build prints the install command:
+- Prerequisites: Visual Studio 2022 C++ toolchain, xmake, git, Python, and Qt 6.11.3 (MSVC 2022 x64) at
+  `%LOCALAPPDATA%\Qt\6.11.3\msvc2022_64`. If Qt is missing, the build prints the install command:
   ```
-  aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qtnetworkauth qtlottie -O "%LOCALAPPDATA%\Qt"
+  aqt install-qt windows desktop 6.11.3 win64_msvc2022_64 -m qtnetworkauth qtlottie -O "%LOCALAPPDATA%\Qt"
   ```
   Further setup notes and gotchas: `_docs\windows-build-setup.md`.
-- `mogan_dev configure` runs only the xmake configure step (`releasedbg`, Windows x64, Qt 6.8.3, `--loro=yes`) with a
+- `mogan_dev configure` runs only the xmake configure step (`releasedbg`, Windows x64, Qt 6.11.3, `--loro=yes`) with a
   clean reconfigure. For normal work use `build`, which configures for you.
 - The exe ignores `TEXMACS_PATH`: by design it reads its data from its own folder, so test against a dist
   built by `build`.
@@ -132,7 +132,6 @@ adapter `scripts/mogan_dev/stack.py`.
   Temporary worktrees go to `worktrees/` and are removed afterwards.
 - On a conflict `roll` stops inside `git rebase` in the checkout: resolve, `git rebase --continue` (or `--skip`),
   then `stack export` and `stack check`.
-- `apply`, `export` and `roll` first take the Fedora build patch out of the tree; `build` puts it back.
 - `build --build NAME` runs `stack apply --build NAME` in the Mogan worktree `worktrees/build-NAME` (made if missing)
   and builds there, so a named build never touches `src/` or its build folder; `run --build NAME` starts it.
 - Tests: `python3 -m unittest discover -s tests/patchstack` (toy git repositories).
@@ -143,7 +142,7 @@ adapter `scripts/mogan_dev/stack.py`.
   reconfigure; if it persists, remove `build\windows\x64\<mode>` for that mode and rebuild.
 - **Windows: xmake complains about the mingw platform / missing Windows SDK:** you are in Git Bash. Switch to
   PowerShell or cmd.
-- **"Qt not found" (Windows):** install Qt 6.8.3 as shown above.
+- **"Qt not found" (Windows):** install Qt 6.11.3 as shown above.
 - **`worktree build` says no worktree:** run `worktree add` first with the same `<ref>`.
 - **`worktree remove` refuses:** close the running program, commit/stash changes, or pass `--force`.
 - **Linux: the build seems to hang:** read `.temp/xmake/build.log`. A failed xmake package can leave xmake idle

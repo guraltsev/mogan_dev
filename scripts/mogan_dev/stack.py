@@ -1,14 +1,12 @@
 """The `stack` commands: the fork as the patch series `changes/series`, applied to the Mogan clone by `patchstack`.
 
 Where it sits: the Mogan adapter of the general core `scripts/patchstack/`. It chooses the checkout (`src/`, or
-`worktrees/<name>` with --worktree) and the branch (`main`, `build/<name>`, `work/<name>`), keeps temporary worktrees
-in `worktrees/`, and takes the Fedora build patch out of the tree before `apply` and `roll`. The design is
-`_docs/design/001-patch-series-fork.md`.
+`worktrees/<name>` with --worktree) and the branch (`main`, `build/<name>`, `work/<name>`), and keeps temporary worktrees
+in `worktrees/`. The design is `_docs/design/001-patch-series-fork.md`.
 """
 import patchstack
 
 from .common import ROOT, SRC, WORKTREES, ToolError, git, need_mogan_clone
-from .patches import revert_fedora_patch
 
 SERIES = ROOT / "changes" / "series"
 
@@ -19,14 +17,11 @@ def stack_command(args):
     checkout = _checkout(args.worktree, create=args.action == "apply")
     try:
         if args.action == "apply":
-            revert_fedora_patch(checkout)
             patchstack.apply(SERIES, checkout, _branch(args.build, args.worktree), WORKTREES, args.build,
                              args.discard)
         elif args.action == "export":
-            revert_fedora_patch(checkout)
             patchstack.export(SERIES, checkout, WORKTREES, args.name, args.mark)
         elif args.action == "roll":
-            revert_fedora_patch(checkout)
             if not patchstack.roll(SERIES, checkout, _branch(None, args.worktree), WORKTREES, args.ref):
                 raise ToolError("rolled, but the check above fails: fix the build lines or patches it names")
         elif args.action == "check":
@@ -51,12 +46,11 @@ def named_build_checkout(name):
 def apply_named_build(name):
     """Makes branch build/<name> from the series, checked out in `named_build_checkout(name)`; returns that checkout.
 
-    The worktree is created if missing; the Fedora build patch is taken out of it first (the build puts it back). Raises
+    The worktree is created if missing. Raises
     ToolError when the build is unknown, a patch does not apply, or the branch holds commits not exported yet.
     """
     need_mogan_clone()
     checkout = _checkout(named_build_checkout(name).name, create=True)
-    revert_fedora_patch(checkout)
     try:
         patchstack.apply(SERIES, checkout, _branch(name, None), WORKTREES, name)
     except patchstack.StackError as error:

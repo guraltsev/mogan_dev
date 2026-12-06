@@ -9,18 +9,13 @@ from pathlib import Path
 from .common import IS_WINDOWS, ToolError
 
 # Fedora packages a build needs from the system; xmake fetches the other libraries itself.
-# Qt comes from the system (changes/linux-system-qt/): xmake's own Qt 6.8.3 download fails on Fedora 45, where
-# the system qmake 6.11 runs against the downloaded libraries.
-#   qt6-qtbase-private-devel: the QWK window frame uses Qt private headers.
-#   qt6-qtsvg-devel, qt6-qtnetworkauth-devel, qt6-qtdeclarative-devel: QtSvg, QtNetworkAuth, QtQml/QtQuick.
+# Qt is one of those (changes/xmake-qt-6-11/): never the system Qt.
 #   harfbuzz-devel: libmupdf.a needs it, and Qt no longer brings it in.
 #   python3-devel: Python headers, for the C extensions of tools that xmake installs with pip.
 FEDORA_BUILD_DEPS = [
     "xmake", "gcc", "gcc-c++", "make", "cmake", "ninja-build", "git", "curl", "unzip", "7zip",
     "python3-devel", "libpng-devel", "freetype-devel", "fontconfig-devel", "mesa-libGL-devel",
-    "mesa-libEGL-devel", "libxkbcommon-devel",
-    "qt6-qtbase-devel", "qt6-qtbase-private-devel", "qt6-qtsvg-devel", "qt6-qtnetworkauth-devel",
-    "qt6-qtdeclarative-devel", "qt6-qttools-devel", "harfbuzz-devel",
+    "mesa-libEGL-devel", "libxkbcommon-devel", "harfbuzz-devel",
 ]
 
 
