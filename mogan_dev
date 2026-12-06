@@ -3,10 +3,10 @@
 
 Where it sits: the one entry point of this repository; the commands live in scripts/mogan_dev/.
 
-    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME] [--no-fedora-patch]
+    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME]
     mogan_dev run [--mode MODE] [--checkout DIR | --build NAME] [--isolated] [--] [MOGAN ARGUMENTS...]
     mogan_dev configure                          (Windows: configure src/ only)
-    mogan_dev worktree add REF | build REF [MODE] [--clean] [--no-fedora-patch] | remove REF [--force]
+    mogan_dev worktree add REF | build REF [MODE] [--clean] | remove REF [--force]
     mogan_dev stack apply [--build NAME] [--worktree NAME] [--discard] | export [--worktree NAME] [--name NAME --mark MARK]
                     | roll [REF] [--worktree NAME] | check | pr NAME | diff [OLD] [NEW] [--build NAME]
 
@@ -49,14 +49,14 @@ def _dispatch(args):
     if args.command == "build":
         # A named build is first made from the series in its own worktree, then built there.
         checkout = apply_named_build(args.build) if args.build else Path(args.checkout).resolve()
-        build(args.mode, checkout, args.clean, not args.no_fedora_patch)
+        build(args.mode, checkout, args.clean)
     elif args.command == "configure":
         configure_windows()
     elif args.command == "worktree":
         if args.action == "add":
             add_worktree(args.ref)
         elif args.action == "build":
-            build_worktree(args.ref, args.mode, args.clean, not args.no_fedora_patch)
+            build_worktree(args.ref, args.mode, args.clean)
         else:
             remove_worktree(args.ref, args.force)
     else:
@@ -118,7 +118,7 @@ def _parser():
 
     build_cmd = command("build", "build a checkout with xmake",
                         "Linux: leaves the program in <checkout>/build/linux/<arch>/<mode>/moganstem. On Fedora it first checks "
-                        "the system packages\nand applies changes/linux-system-qt/ (build against the system Qt).\n"
+                        "the system packages.\n"
                         "Windows: installs into <checkout>\\build\\dist-<mode>. Logs go to .temp/xmake/build.log.")
     build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE, help="release, releasedbg or debug (Linux only) "
                            f"(default: {DEFAULT_MODE})")
@@ -127,7 +127,6 @@ def _parser():
     where.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
     where.add_argument("--build", metavar="NAME", help="make the named build NAME of changes/builds in the worktree "
                        "worktrees/build-NAME (stack apply --build NAME) and build it there")
-    build_cmd.add_argument("--no-fedora-patch", action="store_true", help="do not apply changes/linux-system-qt/")
 
     command("run", "start the built Mogan", RUN_HELP)
     command("configure", "Windows only: configure src/ without building", "Runs xmake's configure step and stops; "
@@ -142,7 +141,6 @@ def _parser():
     wt_build.add_argument("ref", help="branch or commit given to `worktree add`")
     wt_build.add_argument("mode", nargs="?", default=DEFAULT_MODE, help=f"(default: {DEFAULT_MODE})")
     wt_build.add_argument("--clean", action="store_true", help="force a full reconfigure (Linux)")
-    wt_build.add_argument("--no-fedora-patch", action="store_true", help="do not apply changes/linux-system-qt/")
     wt_remove = actions.add_parser("remove", help="delete a worktree and its build output (the branch stays)")
     wt_remove.add_argument("ref", help="branch or commit given to `worktree add`")
     wt_remove.add_argument("--force", action="store_true", help="discard uncommitted changes")

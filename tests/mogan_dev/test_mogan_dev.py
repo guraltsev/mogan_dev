@@ -1,4 +1,4 @@
-"""Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings, patch application,
+"""Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings,
 the main checkout seen from a worktree of this repository; and of named builds (`build --build`, `run --build`).
 
 Run: python3 -m unittest discover -s tests/mogan_dev
@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from mogan_dev import common, patches, system, worktrees  # noqa: E402
+from mogan_dev import common, system, worktrees  # noqa: E402
 
 
 class OsRelease(unittest.TestCase):
@@ -85,69 +85,6 @@ class MainCheckout(unittest.TestCase):
 
     def test_the_main_checkout_leads_to_itself(self):
         self.assertEqual(common.main_checkout(self.main), self.main)
-
-
-class FedoraPatch(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        base = Path(folder.name)
-        self.checkout = base / "co"
-        self.checkout.mkdir()
-        self.git = lambda *a, cwd=self.checkout: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True)
-        self.git("init", "-q")
-        self.git("config", "user.email", "t@example.org")
-        self.git("config", "user.name", "t")
-        (self.checkout / "f.txt").write_text("one\n")
-        self.git("add", "f.txt")
-        self.git("commit", "-q", "-m", "base")
-        # The patch: change "one" to "two".
-        (self.checkout / "f.txt").write_text("two\n")
-        self.patch_dir = base / "patches"
-        self.patch_dir.mkdir()
-        diff = subprocess.run(["git", "diff"], cwd=self.checkout, capture_output=True, text=True, check=True).stdout
-        (self.patch_dir / "0001-x.patch").write_text(diff)
-        self.git("checkout", "-q", "f.txt")
-        self.originals = (patches.FEDORA_CHANGE, patches.is_fedora)
-        patches.FEDORA_CHANGE = self.patch_dir
-        self.addCleanup(self.restore)
-
-    def restore(self):
-        patches.FEDORA_CHANGE, patches.is_fedora = self.originals
-
-    def test_the_patch_is_applied_on_fedora(self):
-        patches.is_fedora = lambda: True
-        patches.apply_fedora_patch(self.checkout)
-        self.assertEqual((self.checkout / "f.txt").read_text(), "two\n")
-
-    def test_applying_twice_changes_nothing_more(self):
-        patches.is_fedora = lambda: True
-        patches.apply_fedora_patch(self.checkout)
-        patches.apply_fedora_patch(self.checkout)
-        self.assertEqual((self.checkout / "f.txt").read_text(), "two\n")
-
-    def test_nothing_is_applied_on_other_systems(self):
-        patches.is_fedora = lambda: False
-        patches.apply_fedora_patch(self.checkout)
-        self.assertEqual((self.checkout / "f.txt").read_text(), "one\n")
-
-    def test_taking_the_patch_out_restores_the_committed_files(self):
-        patches.is_fedora = lambda: True
-        patches.apply_fedora_patch(self.checkout)
-        patches.revert_fedora_patch(self.checkout)
-        self.assertEqual((self.checkout / "f.txt").read_text(), "one\n")
-
-    def test_a_patch_committed_in_the_checkout_is_not_taken_out(self):
-        (self.checkout / "f.txt").write_text("two\n")
-        self.git("commit", "-q", "-am", "the patch, committed")
-        patches.revert_fedora_patch(self.checkout)
-        self.assertEqual((self.checkout / "f.txt").read_text(), "two\n")
-
-    def test_a_patch_that_does_not_fit_stops_with_an_error(self):
-        patches.is_fedora = lambda: True
-        (self.checkout / "f.txt").write_text("other\n")
-        with self.assertRaises(patches.ToolError):
-            patches.apply_fedora_patch(self.checkout)
 
 
 class NamedBuild(unittest.TestCase):

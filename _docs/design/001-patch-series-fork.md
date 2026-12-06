@@ -72,9 +72,8 @@ latex-only: latex-matrix-envs latex-nested-norms latex-left-double-bar amsmath-a
 - **No dependency declarations.** A build that includes a patch but not one it needs fails to apply; `check`
   catches it and names the patch. Fix by adding the needed patch to the line, or by making the patch independent.
   Declarations would only let the tool add the missing patch for you.
-- **The Fedora build patch is not a series patch** (it breaks Windows and macOS, so it cannot be in `main`). The Mogan
-  adapter applies it to the working tree of any checkout it builds on Fedora, as today; "the Fedora patch plus one
-  fix" is the build `<that fix>` built on Fedora.
+- **The build fix is a series patch.** `xmake-qt-6-11` (Qt 6.11.3 downloaded by xmake on every platform, never the
+  system Qt) is a `carry` patch like any other; a build that must build on Fedora lists it.
 - When a roll drops a merged patch, `export` removes its name from every build line too, and lists where.
 - Marks and builds are independent: a build lists patches by name whatever their mark, and changing a mark changes no
   build.
@@ -184,11 +183,9 @@ branch. The upstream URL and base come from the series header, so the two files 
 configured.
 
 The Mogan adapter is `mogan_dev`: it passes `changes/series`, `src/` or `worktrees/<name>`, and adds the build-side
-pieces: xmake, `run`, Windows, and the Fedora build patch. `build --build NAME` applies the build into the Mogan
+pieces: xmake, `run` and Windows. `build --build NAME` applies the build into the Mogan
 worktree `worktrees/build-<name>` and builds there; `run --build NAME` starts that program. Each checkout already has
-its own build folder, so builds never overwrite each other or `main` in `src/`. The Fedora patch is stored in the
-same format at `changes/linux-system-qt/linux-system-qt.patch`, and `stack apply`/`roll` reverse it first so the tree
-is clean.
+its own build folder, so builds never overwrite each other or `main` in `src/`.
 
 The core stays a module of this repository while Mogan is its only user. Adopting it for a new project is: copy
 `scripts/patchstack/`, write a series file with its two header lines, run `export` from an existing branch or `apply`.

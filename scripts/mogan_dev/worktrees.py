@@ -66,7 +66,7 @@ def add_worktree(ref):
     print(f"Created {path}")
 
 
-def build_worktree(ref, mode, clean=False, fedora_patch=True):
+def build_worktree(ref, mode, clean=False):
     """Builds the worktree of `ref`; on Windows it first shares the main checkout's package folder."""
     need_mogan_clone()
     worktree = find_worktree(ref)
@@ -74,7 +74,7 @@ def build_worktree(ref, mode, clean=False, fedora_patch=True):
         raise ToolError(f"no worktree for '{ref}'; run: mogan_dev worktree add {ref}")
     if IS_WINDOWS:
         _link_shared_packages(worktree)
-    build(mode, worktree, clean, fedora_patch)
+    build(mode, worktree, clean)
 
 
 def remove_worktree(ref, force=False):

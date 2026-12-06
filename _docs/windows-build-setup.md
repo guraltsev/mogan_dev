@@ -5,7 +5,7 @@
 - VS 2026 BuildTools (`C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools`)
   **plus a Windows SDK** (installed 10.0.28000.0; BuildTools alone has no
   `stdlib.h`/`winsock2.h`). Needs an elevated installer.
-- Qt 6.8.3 installed outside xmake: `aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O %LOCALAPPDATA%\Qt`
+- Qt 6.11.3 installed outside xmake: `aqt install-qt windows desktop 6.11.3 win64_msvc2022_64 -m qtnetworkauth qtlottie -O %LOCALAPPDATA%\Qt`
   (`pip install aqtinstall`; run from a writable cwd, it writes `aqtinstall.log` there).
   The xmake `qt6widgets` package reports "unsupported on windows/x64", so pass `--qt=`.
 

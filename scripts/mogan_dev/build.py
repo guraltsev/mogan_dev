@@ -10,18 +10,17 @@ import tempfile
 from pathlib import Path
 
 from .common import IS_WINDOWS, SRC, TEMP, ToolError, run_visible
-from .patches import apply_fedora_patch
 from .system import check_build_dependencies
 
 LINUX_MODES = ("release", "releasedbg", "debug")
 WINDOWS_MODES = ("release", "releasedbg")
 # The mode used when none is given: Windows builds the windowless release, Linux keeps debug info.
 DEFAULT_MODE = "release" if IS_WINDOWS else "releasedbg"
-# Qt installed by aqt (docs: _docs/windows-build-setup.md); Linux uses the system Qt.
-WINDOWS_QT = Path(os.environ.get("LOCALAPPDATA", "")) / "Qt" / "6.8.3" / "msvc2022_64"
+# Qt installed by aqt (docs: _docs/windows-build-setup.md); on Linux xmake installs Qt itself.
+WINDOWS_QT = Path(os.environ.get("LOCALAPPDATA", "")) / "Qt" / "6.11.3" / "msvc2022_64"
 
 
-def build(mode, checkout=SRC, clean=False, fedora_patch=True):
+def build(mode, checkout=SRC, clean=False):
     """Builds `checkout` in `mode` with xmake; raises ToolError when a step fails.
 
     Linux: the binary lands in <checkout>/build/linux/<arch>/<mode>/moganstem. Windows: the installed program lands
@@ -34,7 +33,7 @@ def build(mode, checkout=SRC, clean=False, fedora_patch=True):
     if IS_WINDOWS:
         _build_windows(mode, checkout, env)
     else:
-        _build_linux(mode, checkout, clean, fedora_patch, env)
+        _build_linux(mode, checkout, clean, env)
 
 
 def configure_windows():
@@ -87,13 +86,11 @@ def _xmake_environment():
     return env
 
 
-def _build_linux(mode, checkout, clean, fedora_patch, env):
-    """Linux: check the system packages, apply the Fedora patch, then `xmake f` and `xmake build stem`."""
+def _build_linux(mode, checkout, clean, env):
+    """Linux: check the system packages, then `xmake f` and `xmake build stem`."""
     if mode not in LINUX_MODES:
         raise ToolError(f"unknown mode '{mode}' (one of {', '.join(LINUX_MODES)})")
     check_build_dependencies()
-    if fedora_patch:
-        apply_fedora_patch(checkout)
     run_visible(["xmake", "f", "-P", ".", "-y", *(["-c"] if clean else []), "-p", "linux", "-m", mode], checkout, env)
     run_visible(["xmake", "build", "-P", ".", "-y", "stem"], checkout, env)
     suffix = "" if mode == "releasedbg" else f" --mode {mode}"
@@ -131,6 +128,6 @@ def _require_windows_shell():
 def _windows_qt():
     """The Qt directory for Windows builds; raises ToolError with the install command when it is missing."""
     if not (WINDOWS_QT / "bin" / "qmake.exe").is_file():
-        raise ToolError(f"Qt not found at {WINDOWS_QT}\nInstall: aqt install-qt windows desktop 6.8.3 "
+        raise ToolError(f"Qt not found at {WINDOWS_QT}\nInstall: aqt install-qt windows desktop 6.11.3 "
                         f"win64_msvc2022_64 -m qtnetworkauth qtlottie -O \"{WINDOWS_QT.parents[1]}\"")
     return WINDOWS_QT

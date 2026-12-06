@@ -9,3 +9,4 @@ carry  latex-nested-norms/latex-nested-norms.patch
 carry  skip-remote-cursors-on-repaint/skip-remote-cursors-on-repaint.patch
 carry  style-cache-invalidation/style-cache-invalidation.patch
 carry  user-keyboard-layer/user-keyboard-layer.patch
+carry  xmake-qt-6-11/xmake-qt-6-11.patch
