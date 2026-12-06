@@ -3,7 +3,7 @@
 The commit keeps the patch's subject whole, a bracketed prefix such as `[LaTeX]` included, and carries no
 `Fork-Patch:` trailer (upstream does not need the fork's bookkeeping). A `carry` patch is refused (its mark must change
 first), and so is a patch that does not apply without an earlier one. Design:
-`_docs/design/001-patch-series-fork.md` ("Commands", "Upstream PR").
+`_docs/design/001-patch-stack-fork.md` ("Commands", "Upstream PR").
 
 Tier: process (real git on temporary repositories).
 """
@@ -25,7 +25,7 @@ class PullRequestBranch(unittest.TestCase):
         self.fork.add_patch("needs-p1", "submit", {2: "two and more"})
 
     def make(self, name):
-        return patchstack.make_pr_branch(self.fork.series, self.fork.checkout, self.fork.scratch, name)
+        return patchstack.make_pr_branch(self.fork.stack_file, self.fork.checkout, self.fork.scratch, name)
 
     def test_one_commit_on_the_base_without_the_trailer(self):
         """pr/NAME is the base plus one commit, the patch's change, whose message is the patch's subject whole and

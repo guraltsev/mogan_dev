@@ -8,10 +8,10 @@ sources themselves are a separate git clone in `src/`, which this repository ign
 
 | Path | What it is |
 |---|---|
-| `src/` | the Mogan clone (gitignored): its branches `main` (upstream base + the patches of `changes/series`), `build/<name>` and `pr/<name>` are made from this repository by `mogan_dev stack` |
+| `src/` | the Mogan clone (gitignored): its branches `main` (upstream base + the patches of `changes/stack`), `build/<name>` and `pr/<name>` are made from this repository by `mogan_dev stack` |
 | `worktrees/` | temporary worktrees of `src/` (gitignored), made by `mogan_dev worktree` |
-| `mogan_dev` | the one tool: build, run, worktrees and the patch series (`stack`) on Linux and Windows (`mogan.cmd` on Windows); its code is in `scripts/mogan_dev/`, see `scripts/README.md` |
-| `changes/` | the fork as files: `series` (the patches in order on an upstream base), `builds` (named subsets), and one directory `<name>/` per change with its patch, PR text, bug report and notes; see `changes/README.md` |
+| `mogan_dev` | the one tool: build, run, worktrees and the patch stack (`stack`) on Linux and Windows (`mogan.cmd` on Windows); its code is in `scripts/mogan_dev/`, see `scripts/README.md` |
+| `changes/` | the fork as files: `stack` (the patches in order on an upstream base), `builds` (named subsets), and one directory `<name>/` per change with its patch, PR text, bug report and notes; see `changes/README.md` |
 | `tests/` | local tests that drive a built Mogan (headless conversion, a perf document generator) |
 | `user-config/` | my Mogan user configuration (init file, packages, LaTeX style) and its tests; see `user-config/README.md` |
 | `notes/` | design notes |
@@ -22,7 +22,7 @@ sources themselves are a separate git clone in `src/`, which this repository ign
 ## Setting up `src/`
 
 The scripts expect the Mogan clone at `src/`, with the remotes `github` (my fork) and `upstream` (MoganLab). Its
-`main` is made from the patch series in `changes/` (`_docs/design/001-patch-series-fork.md`):
+`main` is made from the patch stack in `changes/` (`_docs/design/001-patch-stack-fork.md`):
 
 ```
 git clone -o github https://github.com/guraltsev/mogan src

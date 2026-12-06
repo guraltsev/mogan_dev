@@ -1,21 +1,21 @@
-"""`stack apply`: make a branch (main, a build, a work branch) from the series: the base plus its patches.
+"""`stack apply`: make a branch (main, a build, a work branch) from the stack: the base plus its patches.
 
 Where it sits: one of the six operations; `roll` and `export` call it too.
 """
 from .checkout import commits_on, ensure_base, move_branch, require_clean, scratch_worktree, unexported_commits
 from .gitcmd import StackError
-from .series import Stack
+from .stack import Stack
 
 
-def apply(series_path, checkout, branch, scratch, build=None, discard=False):
-    """Sets `branch` of `checkout` to the base plus the patches of the series (or of build `build`), and checks it out.
+def apply(stack_path, checkout, branch, scratch, build=None, discard=False):
+    """Sets `branch` of `checkout` to the base plus the patches of the stack (or of build `build`), and checks it out.
 
     The patches are committed in a temporary worktree in folder `scratch`, so a patch that does not apply leaves the
     branch as it was (StackError names the patch). The same files give the same commit ids on every machine.
     Refuses when the tracked files have uncommitted changes, and when the branch holds commits that are not exported
     yet, naming them, unless `discard` (they stay in `git reflog BRANCH`). Returns the branch's new tip.
     """
-    stack = Stack(series_path)
+    stack = Stack(stack_path)
     patches = stack.patches(build)
     require_clean(checkout)
     base = ensure_base(checkout, stack)

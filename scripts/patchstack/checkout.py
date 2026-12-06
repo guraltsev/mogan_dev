@@ -3,7 +3,7 @@
 Where it sits: below the operations, above `gitcmd`. Two refs per branch carry what the files cannot:
 `refs/patchstack/applied/<branch>` is the branch tip that `apply` or `export` last made (a branch that moved since
 holds unexported work), and `refs/patchstack/roll-base/<branch>` is the commit a roll in progress moves onto (the
-series still names the base before the roll until `export` writes it).
+stack still names the base before the roll until `export` writes it).
 """
 import shutil
 import tempfile
@@ -20,7 +20,7 @@ def applied_ref(branch):
 
 
 def roll_base_ref(branch):
-    """The ref holding the commit a roll of `branch` moves onto, until `export` writes it into the series."""
+    """The ref holding the commit a roll of `branch` moves onto, until `export` writes it into the stack."""
     return f"refs/patchstack/roll-base/{branch}"
 
 

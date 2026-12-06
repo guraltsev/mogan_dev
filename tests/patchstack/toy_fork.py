@@ -1,5 +1,5 @@
 """A toy fork for the patchstack tests: an upstream repository, a clone to apply into, and a notes repository
-holding the series, its patch files and its builds file.
+holding the stack, its patch files and its builds file.
 
 The upstream has one file, `f.txt`, of twenty numbered lines. A patch is made by editing some lines on top of the base
 plus the patches before it (or of a given commit), formatted with `git format-patch` and the design's options, so the
@@ -17,7 +17,7 @@ SCRIPTS = ROOT / "scripts"
 AUTHOR = {"GIT_AUTHOR_NAME": "Ann Author", "GIT_AUTHOR_EMAIL": "ann@example.org",
           "GIT_AUTHOR_DATE": "1700000000 +0000", "GIT_COMMITTER_NAME": "Cy Committer",
           "GIT_COMMITTER_EMAIL": "cy@example.org", "GIT_COMMITTER_DATE": "1700000000 +0000"}
-# The options the design names for a patch file (_docs/design/001-patch-series-fork.md, "Patch format").
+# The options the design names for a patch file (_docs/design/001-patch-stack-fork.md, "Patch format").
 DESIGN_FORMAT_PATCH = ["format-patch", "-1", "--stdout", "--zero-commit", "--no-signature", "--no-numbered",
                        "--full-index"]
 
@@ -38,7 +38,7 @@ class ToyFork:
         self.upstream = self.root / "upstream"
         self.notes = self.root / "notes"
         self.changes = self.notes / "changes"
-        self.series = self.changes / "series"
+        self.stack_file = self.changes / "stack"
         self.scratch = self.root / "scratch"
         self.maker = self.root / "maker"
         # Upstream: f.txt with lines "line 1" .. "line 20".
@@ -52,10 +52,10 @@ class ToyFork:
         self.checkout = self.clone("checkout")
         git(self.root, "clone", "-q", str(self.upstream), str(self.maker))
         git(self.maker, "switch", "-q", "--detach", self.base)
-        # The notes repository with an empty series on the base.
+        # The notes repository with an empty stack on the base.
         self.changes.mkdir(parents=True)
         git(self.notes, "init", "-q", "-b", "main")
-        self.series.write_text(f"# upstream: {self.upstream} main\n# base: {self.base}\n")
+        self.stack_file.write_text(f"# upstream: {self.upstream} main\n# base: {self.base}\n")
 
     def close(self):
         """Removes the temporary folder."""
@@ -76,7 +76,7 @@ class ToyFork:
         return git(self.upstream, "rev-parse", "HEAD")
 
     def add_patch(self, name, mark, edits, on=None, subject=None):
-        """Writes changes/<name>/<name>.patch editing `edits` ({line: text}) and appends its line to the series.
+        """Writes changes/<name>/<name>.patch editing `edits` ({line: text}) and appends its line to the stack.
 
         The patch is made on top of the previous `add_patch` (or of commit `on`), with the trailer `Fork-Patch: name`.
         Its commit subject is `subject`, by default "<name> change".
@@ -88,11 +88,11 @@ class ToyFork:
         folder = self.changes / name
         folder.mkdir(exist_ok=True)
         (folder / f"{name}.patch").write_text(git(self.maker, *DESIGN_FORMAT_PATCH, "HEAD") + "\n")
-        with self.series.open("a") as series:
-            series.write(f"{mark}  {name}/{name}.patch\n")
+        with self.stack_file.open("a") as stack_file:
+            stack_file.write(f"{mark}  {name}/{name}.patch\n")
 
     def write_builds(self, text):
-        """Writes the builds file beside the series."""
+        """Writes the builds file beside the stack."""
         (self.changes / "builds").write_text(text)
 
     def commit_notes(self, message="notes"):

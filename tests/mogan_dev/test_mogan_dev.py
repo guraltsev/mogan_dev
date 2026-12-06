@@ -115,7 +115,7 @@ class NamedBuild(unittest.TestCase):
         self.git = git
         changes = self.repo / "changes"
         changes.mkdir()
-        (changes / "series").write_text(f"# upstream: {upstream} main\n# base: {git('rev-parse', 'HEAD', cwd=upstream)}\n")
+        (changes / "stack").write_text(f"# upstream: {upstream} main\n# base: {git('rev-parse', 'HEAD', cwd=upstream)}\n")
         (changes / "builds").write_text("upstream:\n")
 
     def mogan_dev(self, *args):

@@ -47,7 +47,7 @@ def main(argv):
 def _dispatch(args):
     """Calls the function behind the parsed command."""
     if args.command == "build":
-        # A named build is first made from the series in its own worktree, then built there.
+        # A named build is first made from the stack in its own worktree, then built there.
         checkout = apply_named_build(args.build) if args.build else Path(args.checkout).resolve()
         build(args.mode, checkout, args.clean)
     elif args.command == "configure":
@@ -98,7 +98,7 @@ On Linux Mogan reads its data from <checkout>/TeXmacs, so Scheme and style edits
 """
 
 EPILOG = """Typical session:
-  mogan_dev stack apply          make main of src/ from changes/series
+  mogan_dev stack apply          make main of src/ from changes/stack
   mogan_dev build && mogan_dev run
 
 `mogan_dev COMMAND --help` explains one command; scripts/README.md has the overview."""
@@ -150,12 +150,12 @@ def _parser():
 
 
 def _add_stack_parser(command):
-    """Adds `stack` and its six actions (the fork as the patch series changes/series)."""
-    stack = command("stack", "the fork as the patch series changes/series (apply, export, roll, check, pr, diff)",
-                    "changes/series lists the patches of the fork in order on a recorded upstream base; changes/builds "
+    """Adds `stack` and its six actions (the fork as the patch stack changes/stack)."""
+    stack = command("stack", "the fork as the patch stack changes/stack (apply, export, roll, check, pr, diff)",
+                    "changes/stack lists the patches of the fork in order on a recorded upstream base; changes/builds "
                     "names subsets of them.\nThe branches of src/ are made from these files: main (all patches), "
                     "build/<name> (a build), work/<name> (--worktree),\npr/<name> (one patch). "
-                    "Design: _docs/design/001-patch-series-fork.md.")
+                    "Design: _docs/design/001-patch-stack-fork.md.")
     actions = stack.add_subparsers(dest="action", required=True, metavar="ACTION")
 
     def worktree_option(parser):
@@ -167,7 +167,7 @@ def _add_stack_parser(command):
     apply.add_argument("--build", metavar="NAME", help="make build/NAME: only the patches changes/builds lists for it")
     worktree_option(apply)
     apply.add_argument("--discard", action="store_true", help="replace the branch even if it holds unexported commits")
-    export = actions.add_parser("export", help="write the series, the patch files and the builds file from the "
+    export = actions.add_parser("export", help="write the stack, the patch files and the builds file from the "
                                 "commits of the checked-out branch")
     worktree_option(export)
     export.add_argument("--name", help="name of the new patch (a commit without a Fork-Patch trailer)")
@@ -178,7 +178,7 @@ def _add_stack_parser(command):
     check = actions.add_parser("check", help="list the submit and carry patches; check main and every build apply")
     pr = actions.add_parser("pr", help="make pr/NAME = the base plus that submit patch alone, for an upstream PR")
     pr.add_argument("name", help="patch name (its file name without .patch)")
-    diff = actions.add_parser("diff", help="git range-diff of main (or a build) between two revisions of the series")
+    diff = actions.add_parser("diff", help="git range-diff of main (or a build) between two revisions of the stack")
     diff.add_argument("old", nargs="?", default="origin/main", help="revision of this repository (default: %(default)s)")
     diff.add_argument("new", nargs="?", help="revision of this repository (default: the files on disk)")
     diff.add_argument("--build", metavar="NAME", help="compare build NAME instead of main")

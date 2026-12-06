@@ -1,7 +1,7 @@
 # Scripts
 
 `mogan_dev` in the repository root is the one tool for building and running Mogan (MoganSTEM) on Linux and on
-Windows, for temporary git worktrees, and for the fork as a patch series (`stack`). It needs only Python 3.9 or
+Windows, for temporary git worktrees, and for the fork as a patch stack (`stack`). It needs only Python 3.9 or
 newer. On Windows `mogan.cmd` forwards to it. Its code is in `scripts/mogan_dev/`, with the general core of `stack` in
 `scripts/patchstack/`.
 
@@ -11,7 +11,7 @@ Everything here assumes the layout of this repository (see `../README.md`):
 mogan_dev/                    this repository (notes and scripts)
   mogan_dev                    the tool (mogan.cmd on Windows)
   scripts/                    <- you are here
-  changes/series, builds      the fork: its patches in order, and named subsets of them
+  changes/stack, builds      the fork: its patches in order, and named subsets of them
   changes/<name>/             one change: its patch <name>.patch (written by `mogan_dev stack export`) and notes
   src/                        the Mogan clone (gitignored; the only permanent checkout)
     build/                    its build output
@@ -30,10 +30,10 @@ mogan_dev/                    this repository (notes and scripts)
 | Build a named build of `changes/builds`            | `./mogan_dev build [mode] --build NAME` (in `worktrees/build-NAME`) |
 | Run that build                                     | `./mogan_dev run --build NAME ...`                           |
 | Throw a worktree away when done                    | `./mogan_dev worktree remove <ref> [--force]`                |
-| Make `main` of `src/` from the series              | `./mogan_dev stack apply`                                    |
+| Make `main` of `src/` from the stack              | `./mogan_dev stack apply`                                    |
 | Move the fork onto new upstream commits            | `./mogan_dev stack roll`                                     |
 | Save edits made on `main` as patch files           | `./mogan_dev stack export`                                   |
-| The other `stack` commands                         | see [The patch series](#the-patch-series-stack)              |
+| The other `stack` commands                         | see [The patch stack](#the-patch-stack-stack)              |
 | Only configure xmake on Windows, no build          | `mogan_dev configure`                                        |
 | Run the tests of the tool itself                   | `python3 -m unittest discover -s tests/mogan_dev`           |
 | Run the local conversion tests                     | `tests/headless-conversion/run-tests.sh`                    |
@@ -111,18 +111,18 @@ a commit id; characters illegal in folder names (`/ : * ? " < > |` and spaces) b
 ./mogan_dev worktree remove pr/latex-matrix-envs
 ```
 
-## The patch series (`stack`)
+## The patch stack (`stack`)
 
-`stack` keeps the fork as files of this repository: `changes/series` lists the patches in the order they apply on a
+`stack` keeps the fork as files of this repository: `changes/stack` lists the patches in the order they apply on a
 recorded upstream base, each marked `submit` (meant for upstream) or `carry` (kept in the fork), and `changes/builds`
 names subsets of them. The branches of `src/` are made from these files, never the other way round. The decisions
-are in `_docs/design/001-patch-series-fork.md`; the code is the general core `scripts/patchstack/` and the Mogan
+are in `_docs/design/001-patch-stack-fork.md`; the code is the general core `scripts/patchstack/` and the Mogan
 adapter `scripts/mogan_dev/stack.py`.
 
 | Command | Does |
 |---|---|
 | `stack apply [--build NAME] [--worktree NAME] [--discard]` | Makes `main` (or `build/NAME`, or `work/NAME` in `worktrees/NAME`) = base + patches. Refuses a dirty tree and unexported commits (`--discard` drops them; `git reflog` keeps them). |
-| `stack export [--worktree NAME] [--name NAME --mark MARK]` | Writes the series, the patch files and the builds file from the checked-out branch. A commit without a `Fork-Patch:` trailer needs `--name` and `--mark`. Refuses on `build/` branches. |
+| `stack export [--worktree NAME] [--name NAME --mark MARK]` | Writes the stack, the patch files and the builds file from the checked-out branch. A commit without a `Fork-Patch:` trailer needs `--name` and `--mark`. Refuses on `build/` branches. |
 | `stack roll [REF] [--worktree NAME]` | Rebases onto REF (default: the upstream tip), exports, checks; reports patches upstream already has, `submit` and `carry` apart. |
 | `stack check` | Lists the base and the `submit` and `carry` patches; applies `main` and every build in a temporary worktree; fails if one does not apply. |
 | `stack pr NAME` | Makes `pr/NAME` = base + that `submit` patch alone, without the trailer. |

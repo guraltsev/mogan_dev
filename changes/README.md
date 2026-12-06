@@ -1,17 +1,17 @@
 # Changes to MoganLab/mogan (one directory per self-contained change)
 
-The fork of Mogan is the files of this folder. `series` lists its patches in the order they apply on a recorded
+The fork of Mogan is the files of this folder. `stack` lists its patches in the order they apply on a recorded
 upstream commit; `builds` names subsets of them; each directory holds one change. The branches of `src/` are made from
-these files by `../mogan_dev stack` (decisions: `../_docs/design/001-patch-series-fork.md`), never the other way
+these files by `../mogan_dev stack` (decisions: `../_docs/design/001-patch-stack-fork.md`), never the other way
 round.
 
 Each directory below holds everything about one change: `<name>.patch` (the change as one commit in `git format-patch`
 form; written by `../mogan_dev stack export`, never by hand), `pr.md` (PR text), `bug.md` (bug report), `status.md`,
 `dev-notes/` (notes written while developing it) and extras. The directory name is the patch name.
 
-## The series and its marks
+## The stack and its marks
 
-`series` starts with two header lines, the upstream repository and the base commit, then one patch per line: its mark,
+`stack` starts with two header lines, the upstream repository and the base commit, then one patch per line: its mark,
 then its path relative to this folder.
 
 - `submit`: meant for upstream. It has `pr.md` and `bug.md`; `../mogan_dev stack pr <name>` makes its PR branch
@@ -23,8 +23,8 @@ commit hash; for `carry` to `submit`, add `pr.md` and `bug.md` in the same chang
 
 ## Builds
 
-`builds` names subsets of the series, one per line: the name, a colon, and the patches it includes (by name, in any
-order; they always apply in series order). `../mogan_dev build --build <name>` makes the branch `build/<name>` in the
+`builds` names subsets of the stack, one per line: the name, a colon, and the patches it includes (by name, in any
+order; they always apply in stack order). `../mogan_dev build --build <name>` makes the branch `build/<name>` in the
 Mogan worktree `worktrees/build-<name>` and builds it there; `stack check` checks that every build applies. Today
 there is one build, `vanilla`: upstream with only `xmake-qt-6-11`, the patch that makes it build with xmake's own Qt.
 
@@ -37,7 +37,7 @@ there is one build, `vanilla`: upstream with only `xmake-qt-6-11`, the patch tha
   `stack check`. Commit the changed files here, with `pr.md` and `bug.md` for a `submit` patch.
 - **Work committed on `main` of `src/`** is exported (`stack export`) before the next `stack apply`, which refuses to
   drop it otherwise. `build/<name>` branches are never committed on.
-- **Upstream moved.** `../mogan_dev stack roll`; commit the series, patches and builds file as one change with no other
+- **Upstream moved.** `../mogan_dev stack roll`; commit the stack, patches and builds file as one change with no other
   edits.
 - **Upstream PR** (a `submit` patch): `../mogan_dev stack pr <name>` makes `pr/<name>`; the owner pushes it and opens
   the PR with `pr.md`. The branch is deleted once the PR is merged or closed.
@@ -46,16 +46,16 @@ there is one build, `vanilla`: upstream with only `xmake-qt-6-11`, the patch tha
 
 ## Status
 
-Status as of 2026-12-04. The base is MoganLab/mogan `d8788ffad` (the `# base:` line of `series`); the series holds
+Status as of 2026-12-04. The base is MoganLab/mogan `d8788ffad` (the `# base:` line of `stack`); the stack holds
 nine patches, all marked `carry`. The PR column is the number the PR text was written under, not the GitHub number.
 
 **Merged upstream** (squash-merged; the `pr/*` branches were deleted, the directories stay as record):
 `headless-convert` (#4745), `line-breaker-shared-hyphen-state` (#4744), `latex-proof-title` (#4753),
 `latex-theorem-option` (#4755). **Closed unmerged:** #4741 (`skip-remote-cursors-on-repaint`; the patch is still in
-the series), #4742 (an earlier `headless-convert`). The rest are not submitted.
+the stack), #4742 (an earlier `headless-convert`). The rest are not submitted.
 Retired: `archive/latex-user-table-envs`, the old integration branch (all its patches are in `main` or were dropped).
 
-| Change (directory) | PR no. | In the series | Files |
+| Change (directory) | PR no. | In the stack | Files |
 |---|---|---|---|
 | `skip-remote-cursors-on-repaint/` | 1 | `carry` | `edit_collab.cpp` |
 | `delay-toolbar-refresh/` | 2 | `carry` | `edit_interface.cpp/.hpp` |
@@ -129,7 +129,7 @@ The PR texts are correct. `headless-convert` is merged upstream, so its message 
 5. **Confirm by hand before posting** (I could only test these headlessly):
    PR 2 (toolbar follows `$$` and Ctrl+Tab), PR 6 (a `gathered` block looks right on screen).
    Each PR text says what was and was not checked; keep it true.
-6. **Base.** `stack pr <name>` makes the PR branch on the series' base; `stack roll` moves the base.
+6. **Base.** `stack pr <name>` makes the PR branch on the stack's base; `stack roll` moves the base.
 
 ## What is deliberately not in the PRs
 
@@ -139,20 +139,20 @@ The PR texts are correct. `headless-convert` is merged upstream, so its message 
 - The macOS and Linux behaviour of everything is untested; all work was done on
   Windows 11 with a Qt 6.8.3 debug-info build.
 
-## Keeping this folder in step with the series
+## Keeping this folder in step with the stack
 
 Every `submit` patch has a PR text (`<name>/pr.md`) and a bug report (`<name>/bug.md`); add both when a patch is
 marked `submit`. The commit hashes quoted in this file and in the change directories are from the branches of the
-merge-based fork that preceded the series; the patch files hold the commits as they are now.
+merge-based fork that preceded the stack; the patch files hold the commits as they are now.
 
 ## What else is in the change directories
 
 - `dev-notes/`: the notes written while each change was developed, kept as written (from the former
-  `patches/` series; file names such as `05-debounce-toolbar-refresh.md` are the old step folders).
+  `patches/` folder; file names such as `05-debounce-toolbar-refresh.md` are the old step folders).
   `delay-toolbar-refresh` also covers old step 12, `headless-convert` old step 11, `amsmath-aligned-gathered` old
-  steps 1, 6 and 7. The READMEs of the two superseded series (old step -> PR table) are in the git history of this repository.
+  steps 1, 6 and 7. The READMEs of the two superseded patch sets (old step -> PR table) are in the git history of this repository.
 - `user-keyboard-layer/USAGE.md` and `examples/`: how to use `user-kbd-map`.
 - `delay-toolbar-refresh/probe-focus-icons.scm`: headless probe for the focus-bar icons.
 - `unapplied-qt-unicode-key-input/`: a patch that was written but deliberately not made a PR (no
-  reproducible case needs it); its patch file is kept, not in the series. Apply with `git am` if a case turns up.
+  reproducible case needs it); its patch file is kept, not in the stack. Apply with `git am` if a case turns up.
 - The old step 8 (`gf fmt` notes) is now the knowledge note on clang-format 19 (`know search "gf fmt"`).
