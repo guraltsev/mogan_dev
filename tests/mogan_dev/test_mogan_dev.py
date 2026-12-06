@@ -89,7 +89,8 @@ class MainCheckout(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
-    """`build` builds src/ only when it is what the patch stack describes, unless `--allow-dirty`. `build --build NAME`
+    """`build` builds src/ only when it is what the patch stack describes, unless `--allow-dirty`; `--reset` first makes
+    it so (uncommitted work to the git stash, then `stack apply --discard`). `build --build NAME`
     makes the named build of changes/builds in the Mogan worktree worktrees/build-<name> and builds there, so src/ and
     its build folder stay as they are; `run --build NAME` starts the program of that worktree.
 
@@ -150,6 +151,27 @@ class Build(unittest.TestCase):
         self.mogan_dev("stack", "apply", "--discard")
         result = self.mogan_dev("build")
         self.assertIn(f"not a Mogan checkout: {self.repo / 'src'}", result.stderr)
+
+    def test_build_with_reset_stashes_uncommitted_work_drops_unexported_commits_and_builds_the_stack(self):
+        src = self.repo / "src"
+        self.mogan_dev("stack", "apply", "--discard")
+        stack_tree = self.git("rev-parse", "HEAD^{tree}", cwd=src)
+        (src / "f.txt").write_text("committed\n")
+        self.git("-c", "user.email=t@example.org", "-c", "user.name=t", "commit", "-q", "-am", "local", cwd=src)
+        (src / "f.txt").write_text("uncommitted\n")
+        (src / "new.txt").write_text("untracked\n")
+        result = self.mogan_dev("build", "--reset")
+        self.assertIn(f"not a Mogan checkout: {src}", result.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD^{tree}", cwd=src), stack_tree)
+        self.assertEqual(self.git("status", "--porcelain", cwd=src), "")
+        self.assertEqual(self.git("show", "stash@{0}:f.txt", cwd=src), "uncommitted")
+        self.assertEqual(self.git("show", "stash@{0}^3:new.txt", cwd=src), "untracked")
+        self.assertIn("stash", result.stdout)
+
+    def test_build_with_reset_refuses_a_checkout_other_than_src(self):
+        result = self.mogan_dev("build", "--reset", "--build", "upstream")
+        self.assertIn("--reset acts on src/ only", result.stderr)
+        self.assertFalse((self.repo / "worktrees" / "build-upstream").exists())
 
     def test_run_starts_the_program_of_the_named_build(self):
         result = self.mogan_dev("run", "--build", "upstream")

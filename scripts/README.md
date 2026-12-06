@@ -25,6 +25,7 @@ mogan_dev/                    this repository (notes and scripts)
 |----------------------------------------------------|-------------------------------------------------------------|
 | Build `src/` (default `releasedbg`; Windows `release`) | `./mogan_dev build [release\|releasedbg\|debug] [--clean]` |
 | Build `src/` with edits not exported yet           | `./mogan_dev build --allow-dirty`                            |
+| Reset `src/` to the stack, then build it           | `./mogan_dev build --reset`                                  |
 | Run it (GUI, `-headless -c`, `-headless -x`)       | `./mogan_dev run [--isolated] [mogan args]`                  |
 | Build another branch/commit beside main            | `./mogan_dev worktree add <ref>`, then `worktree build <ref> [mode]` |
 | Run that build                                     | `./mogan_dev run --checkout worktrees/<name> ...`            |
@@ -136,7 +137,9 @@ adapter `scripts/mogan_dev/stack.py`.
 - `build` of `src/` first checks that it is what the stack describes: no uncommitted changes, and the tree of `HEAD` is
   the tree the base plus every patch gives (computed in a temporary git index, cached until the stack changes). If
   not, it stops and names each difference (uncommitted files, commits not exported, a stack changed since the last
-  `stack apply`, another branch); `--allow-dirty` builds `src/` as it is. Other checkouts are built as they are.
+  `stack apply`, another branch); `--allow-dirty` builds `src/` as it is. `--reset` first makes `src/` the stack:
+  uncommitted changes and untracked files go to the git stash, then `stack apply --discard` (unexported commits stay
+  in `git reflog`); ignored files such as `build/` stay. Other checkouts are built as they are.
 - `build --build NAME` runs `stack apply --build NAME` in the Mogan worktree `worktrees/build-NAME` (made if missing)
   and builds there, so a named build never touches `src/` or its build folder; `run --build NAME` starts it.
 - Tests: `python3 -m unittest discover -s tests/patchstack` (toy git repositories).

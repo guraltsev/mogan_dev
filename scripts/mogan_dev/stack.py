@@ -50,8 +50,30 @@ def check_src_matches_stack(allow_dirty):
     listing = "\n".join("- " + line for line in differences)
     if not allow_dirty:
         raise ToolError(f"src/ is not what the patch stack (changes/stack) describes:\n{listing}\n"
-                        "Build it as it is with --allow-dirty.")
+                        "Build it as it is with --allow-dirty, or make it the stack first with --reset.")
     print(f"Building src/ as it is (--allow-dirty); it differs from the patch stack:\n{listing}\n")
+
+
+def reset_src_to_stack():
+    """Makes `src/` what the patch stack describes, whatever it holds now: `main` = base + every patch, checked out.
+
+    Uncommitted changes and untracked (not ignored) files go to the git stash, and commits of `main` not exported yet
+    are dropped (`git reflog main` keeps them); both are named. Ignored files such as the build folder stay.
+    """
+    need_mogan_clone()
+    changed = git("status", "--porcelain")
+    if changed:
+        git("stash", "push", "--include-untracked", "--message", "mogan_dev build --reset")
+        print(f"Put uncommitted changes of src/ in the git stash (`git -C src stash show -p --include-untracked` "
+              f"shows them, `git -C src stash pop` brings them back):\n{changed}\n")
+    try:
+        replaced = patchstack.drift(STACK, SRC)
+        if replaced:
+            print("Replacing src/ by the patch stack; what it held:\n" + "\n".join("- " + line for line in replaced)
+                  + "\n(`git -C src reflog` keeps those commits)\n")
+        patchstack.apply(STACK, SRC, "main", WORKTREES, discard=True)
+    except patchstack.StackError as error:
+        raise ToolError(str(error)) from None
 
 
 def named_build_checkout(name):
