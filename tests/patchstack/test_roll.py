@@ -1,9 +1,9 @@
 """`stack roll` moves the fork onto newer upstream with `git rebase`, then exports and checks.
 
-git drops a patch whose content upstream already has; the export then removes its series line, its patch file and
+git drops a patch whose content upstream already has; the export then removes its stack line, its patch file and
 its name from every build, keeps its folder, and the roll reports it: `submit` patches as merged (expected), `carry`
 patches apart as unexpected. A conflict stops the roll inside the rebase and leaves the files as they were. Design:
-`_docs/design/001-patch-series-fork.md` ("Commands", "Upstream moved", "Merged upstream").
+`_docs/design/001-patch-stack-fork.md` ("Commands", "Upstream moved", "Merged upstream").
 
 Tier: process (real git on temporary repositories).
 """
@@ -32,16 +32,16 @@ class Roll(unittest.TestCase):
         """Rolls main onto the upstream tip; returns the printed report."""
         report = io.StringIO()
         with contextlib.redirect_stdout(report):
-            patchstack.roll(self.fork.series, self.fork.checkout, "main", self.fork.scratch)
+            patchstack.roll(self.fork.stack_file, self.fork.checkout, "main", self.fork.scratch)
         return report.getvalue()
 
-    def test_drops_a_patch_upstream_has_from_series_file_and_builds(self):
-        """A patch upstream merged leaves the series, its file and the builds; its folder and the rest stay."""
+    def test_drops_a_patch_upstream_has_from_stack_file_and_builds(self):
+        """A patch upstream merged leaves the stack, its file and the builds; its folder and the rest stay."""
         new_base = self.fork.upstream_commit({2: "two", 5: "five"}, "upstream takes p1 with more")
         self.roll()
-        series = self.fork.series.read_text()
-        self.assertIn(f"# base: {new_base}\n", series)
-        self.assertNotIn("p1", series)
+        stack_text = self.fork.stack_file.read_text()
+        self.assertIn(f"# base: {new_base}\n", stack_text)
+        self.assertNotIn("p1", stack_text)
         self.assertFalse((self.fork.changes / "p1" / "p1.patch").exists())
         self.assertTrue((self.fork.changes / "p1" / "pr.md").exists())
         self.assertEqual((self.fork.changes / "builds").read_text(), "first: p3\n")
@@ -57,7 +57,7 @@ class Roll(unittest.TestCase):
         self.assertEqual([line.split(": ")[-1] for line in flagged], ["p2"])
 
     def test_a_conflict_leaves_the_files_untouched(self):
-        """When a patch conflicts with upstream the roll stops in the rebase and no file of the series changes."""
+        """When a patch conflicts with upstream the roll stops in the rebase and no file of the stack changes."""
         self.fork.upstream_commit({10: "TEN upstream"}, "upstream changes line 10 otherwise")
         before = self.fork.snapshot()
         with self.assertRaisesRegex(patchstack.StackError, "rebase --continue"):

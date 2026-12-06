@@ -1,5 +1,6 @@
 """Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings,
-the main checkout seen from a worktree of this repository; and of named builds (`build --build`, `run --build`).
+the main checkout seen from a worktree of this repository; and of `build` (the check of src/ against the patch stack,
+named builds) and `run --build`.
 
 Run: python3 -m unittest discover -s tests/mogan_dev
 
@@ -87,9 +88,10 @@ class MainCheckout(unittest.TestCase):
         self.assertEqual(common.main_checkout(self.main), self.main)
 
 
-class NamedBuild(unittest.TestCase):
-    """`build --build NAME` makes the named build of changes/builds in the Mogan worktree worktrees/build-<name> and
-    builds there, so src/ and its build folder stay as they are; `run --build NAME` starts the program of that worktree.
+class Build(unittest.TestCase):
+    """`build` builds src/ only when it is what the patch stack describes, unless `--allow-dirty`. `build --build NAME`
+    makes the named build of changes/builds in the Mogan worktree worktrees/build-<name> and builds there, so src/ and
+    its build folder stay as they are; `run --build NAME` starts the program of that worktree.
 
     The tool runs as a program on a copy of this repository whose src/ is a toy clone without xmake.lua, so the build
     stops, naming the checkout it would build, before xmake is called.
@@ -115,7 +117,7 @@ class NamedBuild(unittest.TestCase):
         self.git = git
         changes = self.repo / "changes"
         changes.mkdir()
-        (changes / "series").write_text(f"# upstream: {upstream} main\n# base: {git('rev-parse', 'HEAD', cwd=upstream)}\n")
+        (changes / "stack").write_text(f"# upstream: {upstream} main\n# base: {git('rev-parse', 'HEAD', cwd=upstream)}\n")
         (changes / "builds").write_text("upstream:\n")
 
     def mogan_dev(self, *args):
@@ -127,6 +129,27 @@ class NamedBuild(unittest.TestCase):
         self.assertIn(f"not a Mogan checkout: {worktree}", result.stderr)
         self.assertEqual(self.git("branch", "--show-current", cwd=worktree), "build/upstream")
         self.assertEqual(self.git("branch", "--show-current", cwd=self.repo / "src"), "main")
+
+    def test_build_refuses_src_with_uncommitted_changes_and_names_them(self):
+        self.mogan_dev("stack", "apply", "--discard")
+        (self.repo / "src" / "f.txt").write_text("edited\n")
+        result = self.mogan_dev("build")
+        self.assertIn("src/ is not what the patch stack", result.stderr)
+        self.assertIn("f.txt", result.stderr)
+        self.assertIn("--allow-dirty", result.stderr)
+        self.assertNotIn("not a Mogan checkout", result.stderr)
+
+    def test_build_with_allow_dirty_builds_src_as_it_is(self):
+        self.mogan_dev("stack", "apply", "--discard")
+        (self.repo / "src" / "f.txt").write_text("edited\n")
+        result = self.mogan_dev("build", "--allow-dirty")
+        self.assertIn("f.txt", result.stdout)
+        self.assertIn(f"not a Mogan checkout: {self.repo / 'src'}", result.stderr)
+
+    def test_build_goes_ahead_on_src_made_by_stack_apply(self):
+        self.mogan_dev("stack", "apply", "--discard")
+        result = self.mogan_dev("build")
+        self.assertIn(f"not a Mogan checkout: {self.repo / 'src'}", result.stderr)
 
     def test_run_starts_the_program_of_the_named_build(self):
         result = self.mogan_dev("run", "--build", "upstream")

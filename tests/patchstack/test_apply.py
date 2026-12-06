@@ -1,8 +1,8 @@
-"""`stack apply` makes a branch from the series: the recorded base plus one commit per series line, in order.
+"""`stack apply` makes a branch from the stack: the recorded base plus one commit per stack line, in order.
 
 The same files give the same commit ids on every machine, so two machines can compare branches by hash. A build
-(`--build NAME`) takes only the patches its line in the builds file lists, always in series order. Apply refuses to
-replace a branch that holds commits not exported yet, and names them. Design: `_docs/design/001-patch-series-fork.md`
+(`--build NAME`) takes only the patches its line in the builds file lists, always in stack order. Apply refuses to
+replace a branch that holds commits not exported yet, and names them. Design: `_docs/design/001-patch-stack-fork.md`
 ("Commands", "Patch format").
 
 Tier: process (real git on temporary repositories).
@@ -25,11 +25,11 @@ class Apply(unittest.TestCase):
         self.fork.add_patch("p3", "submit", {18: "eighteen"})
 
     def apply(self, checkout=None, **options):
-        return patchstack.apply(self.fork.series, checkout or self.fork.checkout, options.pop("branch", "main"),
+        return patchstack.apply(self.fork.stack_file, checkout or self.fork.checkout, options.pop("branch", "main"),
                                 self.fork.scratch, **options)
 
     def test_one_commit_per_line_on_the_base_with_the_same_ids_elsewhere(self):
-        """The branch is the base plus one commit per series line, and another clone gets the same commit ids."""
+        """The branch is the base plus one commit per stack line, and another clone gets the same commit ids."""
         tip = self.apply()
         self.assertEqual(self.fork.subjects("main"), ["p1 change", "p2 change", "p3 change"])
         self.assertEqual(git(self.fork.checkout, "rev-parse", "main~3"), self.fork.base)
@@ -37,8 +37,8 @@ class Apply(unittest.TestCase):
         git(second, "config", "user.name", "Somebody Else")
         self.assertEqual(self.apply(second), tip)
 
-    def test_a_build_takes_only_its_patches_in_series_order(self):
-        """A build applies only the patches its line lists, in series order whatever their order on the line."""
+    def test_a_build_takes_only_its_patches_in_stack_order(self):
+        """A build applies only the patches its line lists, in stack order whatever their order on the line."""
         self.fork.write_builds("# name: patches\nlate-first: p3 p1\n")
         self.apply(branch="build/late-first", build="late-first")
         self.assertEqual(self.fork.subjects("build/late-first"), ["p1 change", "p3 change"])

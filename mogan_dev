@@ -3,7 +3,7 @@
 
 Where it sits: the one entry point of this repository; the commands live in scripts/mogan_dev/.
 
-    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME]
+    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME] [--allow-dirty]
     mogan_dev run [--mode MODE] [--checkout DIR | --build NAME] [--isolated] [--] [MOGAN ARGUMENTS...]
     mogan_dev configure                          (Windows: configure src/ only)
     mogan_dev worktree add REF | build REF [MODE] [--clean] | remove REF [--force]
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from mogan_dev.build import DEFAULT_MODE, build, configure_windows, run_mogan  # noqa: E402
 from mogan_dev.common import SRC, ToolError  # noqa: E402
-from mogan_dev.stack import apply_named_build, named_build_checkout, stack_command  # noqa: E402
+from mogan_dev.stack import apply_named_build, check_src_matches_stack, named_build_checkout, stack_command  # noqa: E402
 from mogan_dev.worktrees import add_worktree, build_worktree, remove_worktree  # noqa: E402
 
 
@@ -47,8 +47,11 @@ def main(argv):
 def _dispatch(args):
     """Calls the function behind the parsed command."""
     if args.command == "build":
-        # A named build is first made from the series in its own worktree, then built there.
+        # A named build is first made from the stack in its own worktree, then built there.
         checkout = apply_named_build(args.build) if args.build else Path(args.checkout).resolve()
+        # src/ must hold what the stack describes; another checkout is built as it is.
+        if checkout == SRC:
+            check_src_matches_stack(args.allow_dirty)
         build(args.mode, checkout, args.clean)
     elif args.command == "configure":
         configure_windows()
@@ -98,7 +101,7 @@ On Linux Mogan reads its data from <checkout>/TeXmacs, so Scheme and style edits
 """
 
 EPILOG = """Typical session:
-  mogan_dev stack apply          make main of src/ from changes/series
+  mogan_dev stack apply          make main of src/ from changes/stack
   mogan_dev build && mogan_dev run
 
 `mogan_dev COMMAND --help` explains one command; scripts/README.md has the overview."""
@@ -119,6 +122,8 @@ def _parser():
     build_cmd = command("build", "build a checkout with xmake",
                         "Linux: leaves the program in <checkout>/build/linux/<arch>/<mode>/moganstem. On Fedora it first checks "
                         "the system packages.\n"
+                        "src/ must be what the patch stack describes (see --allow-dirty); another checkout is built as "
+                        "it is.\n"
                         "Windows: installs into <checkout>\\build\\dist-<mode>. Logs go to .temp/xmake/build.log.")
     build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE, help="release, releasedbg or debug (Linux only) "
                            f"(default: {DEFAULT_MODE})")
@@ -127,6 +132,9 @@ def _parser():
     where.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
     where.add_argument("--build", metavar="NAME", help="make the named build NAME of changes/builds in the worktree "
                        "worktrees/build-NAME (stack apply --build NAME) and build it there")
+    build_cmd.add_argument("--allow-dirty", action="store_true", help="build src/ even when it is not what the patch "
+                           "stack describes (uncommitted changes, unexported commits, a stack changed since the last "
+                           "`stack apply`)")
 
     command("run", "start the built Mogan", RUN_HELP)
     command("configure", "Windows only: configure src/ without building", "Runs xmake's configure step and stops; "
@@ -150,12 +158,12 @@ def _parser():
 
 
 def _add_stack_parser(command):
-    """Adds `stack` and its six actions (the fork as the patch series changes/series)."""
-    stack = command("stack", "the fork as the patch series changes/series (apply, export, roll, check, pr, diff)",
-                    "changes/series lists the patches of the fork in order on a recorded upstream base; changes/builds "
+    """Adds `stack` and its six actions (the fork as the patch stack changes/stack)."""
+    stack = command("stack", "the fork as the patch stack changes/stack (apply, export, roll, check, pr, diff)",
+                    "changes/stack lists the patches of the fork in order on a recorded upstream base; changes/builds "
                     "names subsets of them.\nThe branches of src/ are made from these files: main (all patches), "
                     "build/<name> (a build), work/<name> (--worktree),\npr/<name> (one patch). "
-                    "Design: _docs/design/001-patch-series-fork.md.")
+                    "Design: _docs/design/001-patch-stack-fork.md.")
     actions = stack.add_subparsers(dest="action", required=True, metavar="ACTION")
 
     def worktree_option(parser):
@@ -167,7 +175,7 @@ def _add_stack_parser(command):
     apply.add_argument("--build", metavar="NAME", help="make build/NAME: only the patches changes/builds lists for it")
     worktree_option(apply)
     apply.add_argument("--discard", action="store_true", help="replace the branch even if it holds unexported commits")
-    export = actions.add_parser("export", help="write the series, the patch files and the builds file from the "
+    export = actions.add_parser("export", help="write the stack, the patch files and the builds file from the "
                                 "commits of the checked-out branch")
     worktree_option(export)
     export.add_argument("--name", help="name of the new patch (a commit without a Fork-Patch trailer)")
@@ -178,7 +186,7 @@ def _add_stack_parser(command):
     check = actions.add_parser("check", help="list the submit and carry patches; check main and every build apply")
     pr = actions.add_parser("pr", help="make pr/NAME = the base plus that submit patch alone, for an upstream PR")
     pr.add_argument("name", help="patch name (its file name without .patch)")
-    diff = actions.add_parser("diff", help="git range-diff of main (or a build) between two revisions of the series")
+    diff = actions.add_parser("diff", help="git range-diff of main (or a build) between two revisions of the stack")
     diff.add_argument("old", nargs="?", default="origin/main", help="revision of this repository (default: %(default)s)")
     diff.add_argument("new", nargs="?", help="revision of this repository (default: the files on disk)")
     diff.add_argument("--build", metavar="NAME", help="compare build NAME instead of main")

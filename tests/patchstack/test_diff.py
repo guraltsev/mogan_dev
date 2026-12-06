@@ -1,7 +1,7 @@
-"""`stack diff OLD [NEW]` is the review view: `git range-diff` between the branches two revisions of the series make.
+"""`stack diff OLD [NEW]` is the review view: `git range-diff` between the branches two revisions of the stack make.
 
 Between a revision and the next where one patch was edited, only that patch shows a change (`!` with the change to
-the patch); the others show as one `=` line each. Design: `_docs/design/001-patch-series-fork.md` ("Commands").
+the patch); the others show as one `=` line each. Design: `_docs/design/001-patch-stack-fork.md` ("Commands").
 
 Tier: process (real git on temporary repositories).
 """
@@ -30,7 +30,7 @@ class RangeDiff(unittest.TestCase):
         patch = self.fork.changes / "p2" / "p2.patch"
         patch.write_text(patch.read_text().replace("+ten", "+TEN"))
         with contextlib.redirect_stdout(io.StringIO()):
-            text = patchstack.range_diff(self.fork.series, self.fork.checkout, self.fork.scratch, self.old)
+            text = patchstack.range_diff(self.fork.stack_file, self.fork.checkout, self.fork.scratch, self.old)
         pairs = [line for line in text.splitlines() if line[:1].isdigit()]
         self.assertEqual([(p.split()[2], p.split()[-2]) for p in pairs], [("=", "p1"), ("!", "p2"), ("=", "p3")])
         self.assertIn("+TEN", text)

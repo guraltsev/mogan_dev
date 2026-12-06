@@ -1,14 +1,14 @@
-"""The `stack` commands: the fork as the patch series `changes/series`, applied to the Mogan clone by `patchstack`.
+"""The `stack` commands: the fork as the patch stack `changes/stack`, applied to the Mogan clone by `patchstack`.
 
 Where it sits: the Mogan adapter of the general core `scripts/patchstack/`. It chooses the checkout (`src/`, or
 `worktrees/<name>` with --worktree) and the branch (`main`, `build/<name>`, `work/<name>`), and keeps temporary worktrees
-in `worktrees/`. The design is `_docs/design/001-patch-series-fork.md`.
+in `worktrees/`. The design is `_docs/design/001-patch-stack-fork.md`.
 """
 import patchstack
 
 from .common import ROOT, SRC, WORKTREES, ToolError, git, need_mogan_clone
 
-SERIES = ROOT / "changes" / "series"
+STACK = ROOT / "changes" / "stack"
 
 
 def stack_command(args):
@@ -17,22 +17,41 @@ def stack_command(args):
     checkout = _checkout(args.worktree, create=args.action == "apply")
     try:
         if args.action == "apply":
-            patchstack.apply(SERIES, checkout, _branch(args.build, args.worktree), WORKTREES, args.build,
+            patchstack.apply(STACK, checkout, _branch(args.build, args.worktree), WORKTREES, args.build,
                              args.discard)
         elif args.action == "export":
-            patchstack.export(SERIES, checkout, WORKTREES, args.name, args.mark)
+            patchstack.export(STACK, checkout, WORKTREES, args.name, args.mark)
         elif args.action == "roll":
-            if not patchstack.roll(SERIES, checkout, _branch(None, args.worktree), WORKTREES, args.ref):
+            if not patchstack.roll(STACK, checkout, _branch(None, args.worktree), WORKTREES, args.ref):
                 raise ToolError("rolled, but the check above fails: fix the build lines or patches it names")
         elif args.action == "check":
-            if not patchstack.check(SERIES, checkout, WORKTREES):
+            if not patchstack.check(STACK, checkout, WORKTREES):
                 raise ToolError("check failed (see above)")
         elif args.action == "pr":
-            patchstack.make_pr_branch(SERIES, checkout, WORKTREES, args.name)
+            patchstack.make_pr_branch(STACK, checkout, WORKTREES, args.name)
         else:
-            patchstack.range_diff(SERIES, checkout, WORKTREES, args.old, args.new, args.build)
+            patchstack.range_diff(STACK, checkout, WORKTREES, args.old, args.new, args.build)
     except patchstack.StackError as error:
         raise ToolError(str(error)) from None
+
+
+def check_src_matches_stack(allow_dirty):
+    """Stops a build of `src/` that would not build what the patch stack describes, unless `allow_dirty`.
+
+    Raises ToolError listing each difference (uncommitted changes, commits not exported, a stack changed since the
+    last `stack apply`, another branch) and how to resolve it; with `allow_dirty` it prints them and returns.
+    """
+    try:
+        differences = patchstack.drift(STACK, SRC)
+    except patchstack.StackError as error:
+        raise ToolError(str(error)) from None
+    if not differences:
+        return
+    listing = "\n".join("- " + line for line in differences)
+    if not allow_dirty:
+        raise ToolError(f"src/ is not what the patch stack (changes/stack) describes:\n{listing}\n"
+                        "Build it as it is with --allow-dirty.")
+    print(f"Building src/ as it is (--allow-dirty); it differs from the patch stack:\n{listing}\n")
 
 
 def named_build_checkout(name):
@@ -44,7 +63,7 @@ def named_build_checkout(name):
 
 
 def apply_named_build(name):
-    """Makes branch build/<name> from the series, checked out in `named_build_checkout(name)`; returns that checkout.
+    """Makes branch build/<name> from the stack, checked out in `named_build_checkout(name)`; returns that checkout.
 
     The worktree is created if missing. Raises
     ToolError when the build is unknown, a patch does not apply, or the branch holds commits not exported yet.
@@ -52,7 +71,7 @@ def apply_named_build(name):
     need_mogan_clone()
     checkout = _checkout(named_build_checkout(name).name, create=True)
     try:
-        patchstack.apply(SERIES, checkout, _branch(name, None), WORKTREES, name)
+        patchstack.apply(STACK, checkout, _branch(name, None), WORKTREES, name)
     except patchstack.StackError as error:
         raise ToolError(str(error)) from None
     return checkout

@@ -1,7 +1,7 @@
 """Patches to commits and back: `git am` with reproducible hashes, `git format-patch` with stable bytes, the trailer.
 
-Where it sits: below the operations; it knows git's patch tools, not the series. The rules are in
-`_docs/design/001-patch-series-fork.md` ("Patch format: small, stable diffs for review").
+Where it sits: below the operations; it knows git's patch tools, not the stack. The rules are in
+`_docs/design/001-patch-stack-fork.md` ("Patch format: small, stable diffs for review").
 """
 import os
 import tempfile
