@@ -35,6 +35,25 @@ def stack_command(args):
         raise ToolError(str(error)) from None
 
 
+def check_src_matches_stack(allow_dirty):
+    """Stops a build of `src/` that would not build what the patch stack describes, unless `allow_dirty`.
+
+    Raises ToolError listing each difference (uncommitted changes, commits not exported, a stack changed since the
+    last `stack apply`, another branch) and how to resolve it; with `allow_dirty` it prints them and returns.
+    """
+    try:
+        differences = patchstack.drift(STACK, SRC)
+    except patchstack.StackError as error:
+        raise ToolError(str(error)) from None
+    if not differences:
+        return
+    listing = "\n".join("- " + line for line in differences)
+    if not allow_dirty:
+        raise ToolError(f"src/ is not what the patch stack (changes/stack) describes:\n{listing}\n"
+                        "Build it as it is with --allow-dirty.")
+    print(f"Building src/ as it is (--allow-dirty); it differs from the patch stack:\n{listing}\n")
+
+
 def named_build_checkout(name):
     """The Mogan worktree of the named build `name` of changes/builds: worktrees/build-<name>, branch build/<name>.
 

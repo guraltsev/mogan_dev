@@ -8,9 +8,10 @@ StackError when it cannot continue.
 from .apply import apply
 from .check import check
 from .diff import range_diff
+from .drift import drift
 from .export import export
 from .gitcmd import StackError
 from .pr import make_pr_branch
 from .roll import roll
 
-__all__ = ["StackError", "apply", "check", "export", "make_pr_branch", "range_diff", "roll"]
+__all__ = ["StackError", "apply", "check", "drift", "export", "make_pr_branch", "range_diff", "roll"]

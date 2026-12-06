@@ -35,6 +35,9 @@ there is one build, `vanilla`: upstream with only `xmake-qt-6-11`, the patch tha
   edit a patch's commit (`git rebase -i`, `git commit --amend`); build and test that worktree; then
   `../mogan_dev stack export --worktree <task>` (a new commit also needs `--name <name> --mark submit|carry`) and
   `stack check`. Commit the changed files here, with `pr.md` and `bug.md` for a `submit` patch.
+- **Editing `src/` directly.** Edit, then `../mogan_dev build --allow-dirty` and test; `build` without it refuses
+  while `src/` differs from the stack. Commit, `stack export` (a new commit needs `--name` and `--mark`), and commit
+  the changed files here.
 - **Work committed on `main` of `src/`** is exported (`stack export`) before the next `stack apply`, which refuses to
   drop it otherwise. `build/<name>` branches are never committed on.
 - **Upstream moved.** `../mogan_dev stack roll`; commit the stack, patches and builds file as one change with no other

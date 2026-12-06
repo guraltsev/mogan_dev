@@ -3,7 +3,7 @@
 
 Where it sits: the one entry point of this repository; the commands live in scripts/mogan_dev/.
 
-    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME]
+    mogan_dev build [MODE] [--clean] [--checkout DIR | --build NAME] [--allow-dirty]
     mogan_dev run [--mode MODE] [--checkout DIR | --build NAME] [--isolated] [--] [MOGAN ARGUMENTS...]
     mogan_dev configure                          (Windows: configure src/ only)
     mogan_dev worktree add REF | build REF [MODE] [--clean] | remove REF [--force]
@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from mogan_dev.build import DEFAULT_MODE, build, configure_windows, run_mogan  # noqa: E402
 from mogan_dev.common import SRC, ToolError  # noqa: E402
-from mogan_dev.stack import apply_named_build, named_build_checkout, stack_command  # noqa: E402
+from mogan_dev.stack import apply_named_build, check_src_matches_stack, named_build_checkout, stack_command  # noqa: E402
 from mogan_dev.worktrees import add_worktree, build_worktree, remove_worktree  # noqa: E402
 
 
@@ -49,6 +49,9 @@ def _dispatch(args):
     if args.command == "build":
         # A named build is first made from the stack in its own worktree, then built there.
         checkout = apply_named_build(args.build) if args.build else Path(args.checkout).resolve()
+        # src/ must hold what the stack describes; another checkout is built as it is.
+        if checkout == SRC:
+            check_src_matches_stack(args.allow_dirty)
         build(args.mode, checkout, args.clean)
     elif args.command == "configure":
         configure_windows()
@@ -119,6 +122,8 @@ def _parser():
     build_cmd = command("build", "build a checkout with xmake",
                         "Linux: leaves the program in <checkout>/build/linux/<arch>/<mode>/moganstem. On Fedora it first checks "
                         "the system packages.\n"
+                        "src/ must be what the patch stack describes (see --allow-dirty); another checkout is built as "
+                        "it is.\n"
                         "Windows: installs into <checkout>\\build\\dist-<mode>. Logs go to .temp/xmake/build.log.")
     build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE, help="release, releasedbg or debug (Linux only) "
                            f"(default: {DEFAULT_MODE})")
@@ -127,6 +132,9 @@ def _parser():
     where.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
     where.add_argument("--build", metavar="NAME", help="make the named build NAME of changes/builds in the worktree "
                        "worktrees/build-NAME (stack apply --build NAME) and build it there")
+    build_cmd.add_argument("--allow-dirty", action="store_true", help="build src/ even when it is not what the patch "
+                           "stack describes (uncommitted changes, unexported commits, a stack changed since the last "
+                           "`stack apply`)")
 
     command("run", "start the built Mogan", RUN_HELP)
     command("configure", "Windows only: configure src/ without building", "Runs xmake's configure step and stops; "
