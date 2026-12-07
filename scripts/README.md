@@ -25,7 +25,7 @@ mogan_dev/                    this repository (notes and scripts)
 |----------------------------------------------------|-------------------------------------------------------------|
 | Build `src/` (default `releasedbg`; Windows `release`) | `./mogan_dev build [release\|releasedbg\|debug] [--clean]` |
 | Build `src/` with edits not exported yet           | `./mogan_dev build --allow-dirty`                            |
-| Reset `src/` to the stack, then build it           | `./mogan_dev build --reset`                                  |
+| Reset `src/` to the stack, then build it from nothing | `./mogan_dev build --reset`                               |
 | Run it (GUI, `-headless -c`, `-headless -x`)       | `./mogan_dev run [--isolated] [mogan args]`                  |
 | Build another branch/commit beside main            | `./mogan_dev worktree add <ref>`, then `worktree build <ref> [mode]` |
 | Run that build                                     | `./mogan_dev run --checkout worktrees/<name> ...`            |
@@ -54,6 +54,11 @@ for `./mogan_dev`. `scripts/mogan.sh` is shorthand for `mogan_dev run`, so tests
   missing; elsewhere see `src/devel/Develop_on_Linux.md`.
   The first build downloads and builds the other packages into `~/.xmake/packages` (long, once per user); later
   builds and every worktree reuse them.
+- `build --clean` (and `--reset`) first deletes everything xmake made in the checkout: its configuration
+  (`.xmake/`) and its build folder (`builddir` of that configuration, default `build/`), with the objects, caches and
+  the project's own packages (`build/.packages`). `~/.xmake/packages` stays.
+- `build` fails when the program does not load the Qt that xmake configured (a stale link against the system Qt);
+  `--clean` is the remedy it names.
 - xmake's log is `.temp/xmake/build.log` (one per build) and its temporary files go to `.temp/xmake/tmp`;
   the package cache stays in `~/.xmake`.
 - Unlike Windows there is no install step: `build` leaves the binary at
