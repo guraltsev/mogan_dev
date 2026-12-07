@@ -1,6 +1,6 @@
 """Tests of the pure parts of scripts/mogan_dev: os-release detection, worktree names and listings,
-the main checkout seen from a worktree of this repository; and of `build` (the check of src/ against the patch stack,
-named builds) and `run --build`.
+the main checkout seen from a worktree of this repository, what `build --clean` deletes, how a build learns which Qt
+its program loads; and of `build` (the check of src/ against the patch stack, named builds) and `run --build`.
 
 Run: python3 -m unittest discover -s tests/mogan_dev
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from mogan_dev import common, system, worktrees  # noqa: E402
+from mogan_dev import build, common, system, worktrees  # noqa: E402
 
 
 class OsRelease(unittest.TestCase):
@@ -86,6 +86,52 @@ class MainCheckout(unittest.TestCase):
 
     def test_the_main_checkout_leads_to_itself(self):
         self.assertEqual(common.main_checkout(self.main), self.main)
+
+
+class CleanBuild(unittest.TestCase):
+    """`build --clean` (and `--reset`) deletes everything xmake made in the checkout: its configuration `.xmake/` and
+    each build folder a configuration names (`builddir`, default `build/`), so no object, cache or package of an
+    earlier build survives; a build folder outside the checkout is refused before anything is deleted."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.checkout = Path(folder.name).resolve() / "mogan"
+        (self.checkout / "build" / ".packages" / "l").mkdir(parents=True)
+        (self.checkout / "TeXmacs").mkdir()
+
+    def configure(self, builddir):
+        conf = self.checkout / ".xmake" / "linux" / "x86_64" / "xmake.conf"
+        conf.parent.mkdir(parents=True, exist_ok=True)
+        conf.write_text(f'{{\n    builddir = "{builddir}",\n    mode = "releasedbg",\n}}\n')
+
+    def test_clean_deletes_the_configuration_and_the_build_folders_it_names(self):
+        self.configure("out")
+        (self.checkout / "out" / ".objs").mkdir(parents=True)
+        build.remove_build_output(self.checkout)
+        self.assertEqual(sorted(p.name for p in self.checkout.iterdir()), ["TeXmacs"])
+
+    def test_clean_refuses_a_build_folder_outside_the_checkout(self):
+        self.configure("../elsewhere")
+        with self.assertRaisesRegex(common.ToolError, "not inside"):
+            build.remove_build_output(self.checkout)
+        self.assertTrue((self.checkout / "build").is_dir())
+
+
+class LoadedQt(unittest.TestCase):
+    """A Linux build fails unless its program loads the Qt xmake configured: the `qt` folder of xmake.conf against
+    the file `ldd` resolves libQt6Core to."""
+
+    def test_the_configured_qt_is_the_qt_entry_of_xmake_conf(self):
+        conf = '{\n    mode = "releasedbg",\n    qt = "/home/u/.xmake/packages/q/qt6base/6.11.3/abc",\n}\n'
+        self.assertEqual(build.configured_qt(conf), "/home/u/.xmake/packages/q/qt6base/6.11.3/abc")
+        self.assertIsNone(build.configured_qt('{\n    mode = "release",\n}\n'))
+
+    def test_the_loaded_qtcore_is_the_file_ldd_resolves_it_to(self):
+        ldd = ("\tlibQt6Gui.so.6 => /usr/lib64/libQt6Gui.so.6 (0x1)\n"
+               "\tlibQt6Core.so.6 => /usr/lib64/libQt6Core.so.6 (0x2)\n")
+        self.assertEqual(build.loaded_qt_core(ldd), "/usr/lib64/libQt6Core.so.6")
+        self.assertIsNone(build.loaded_qt_core("\tlibQt6Core.so.6 => not found\n"))
 
 
 class Build(unittest.TestCase):

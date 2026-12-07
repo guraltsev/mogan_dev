@@ -4,6 +4,7 @@ Where it sits: the commands `build`, `configure` and `run`; worktree builds call
 """
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,12 +25,15 @@ def build(mode, checkout=SRC, clean=False):
     """Builds `checkout` in `mode` with xmake; raises ToolError when a step fails.
 
     Linux: the binary lands in <checkout>/build/linux/<arch>/<mode>/moganstem. Windows: the installed program lands
-    in <checkout>\\build\\dist-<mode>. `clean` forces a full reconfigure on Linux (Windows always reconfigures).
+    in <checkout>\\build\\dist-<mode>. `clean` first deletes everything xmake made in `checkout` (remove_build_output).
+    On Linux the build fails when the program does not load the Qt xmake configured (qt_linkage_problem).
     xmake's log and temporary files go to <repo>/.temp/xmake/ (log: build.log); packages stay in ~/.xmake.
     """
     if not (checkout / "xmake.lua").is_file():
         raise ToolError(f"not a Mogan checkout: {checkout}")
     env = _xmake_environment()
+    if clean:
+        remove_build_output(checkout)
     if IS_WINDOWS:
         _build_windows(mode, checkout, env)
     else:
@@ -93,9 +97,72 @@ def _build_linux(mode, checkout, clean, env):
     check_build_dependencies()
     run_visible(["xmake", "f", "-P", ".", "-y", *(["-c"] if clean else []), "-p", "linux", "-m", mode], checkout, env)
     run_visible(["xmake", "build", "-P", ".", "-y", "stem"], checkout, env)
+    # A program that loads another Qt than the configured one would run against the wrong Qt; it is not a build.
+    problem = qt_linkage_problem(_binary(checkout, mode), checkout)
+    if problem:
+        raise ToolError(f"{problem}\nBuild from nothing: ./mogan_dev build {mode} --clean")
     suffix = "" if mode == "releasedbg" else f" --mode {mode}"
     suffix += "" if checkout == SRC else f" --checkout {checkout}"
     print(f"\nDone ({mode}). Run: ./mogan_dev run{suffix}\nBinary: {_binary(checkout, mode)}")
+
+
+def remove_build_output(checkout):
+    """Deletes everything xmake made in `checkout`, so the next build starts from nothing.
+
+    That is its configuration (<checkout>/.xmake) and every build folder it names (`builddir` in each
+    .xmake/<plat>/<arch>/xmake.conf, `build` when none is set), with the objects, generated files, caches and the
+    project's own packages (build/.packages) in it. xmake's shared packages in ~/.xmake/packages stay. Raises
+    ToolError for a build folder outside `checkout`, before deleting anything.
+    """
+    config = checkout / ".xmake"
+    # The build folders: those the configurations name, and the default one.
+    folders = {(checkout / "build").resolve()}
+    for conf in config.glob("*/*/xmake.conf"):
+        builddir = re.search(r'^\s*builddir\s*=\s*"([^"]*)"', conf.read_text(), re.MULTILINE)
+        if builddir:
+            folders.add((checkout / builddir.group(1)).resolve())
+    outside = [f for f in folders if not f.is_relative_to(checkout.resolve()) or f == checkout.resolve()]
+    if outside:
+        raise ToolError(f"not deleting build folder {outside[0]}: it is not inside {checkout}")
+    # Delete them, and the configuration last.
+    for folder in sorted(folders) + [config]:
+        if folder.exists():
+            print(f"Deleting {folder}")
+            shutil.rmtree(folder)
+
+
+def qt_linkage_problem(binary, checkout):
+    """Says why the Linux `binary` does not load the Qt that xmake configured for `checkout`; None when it does.
+
+    The configured Qt is the `qt` entry of <checkout>/.xmake/linux/<arch>/xmake.conf, and its library folder is what
+    that Qt's qmake reports (QT_INSTALL_LIBS); the loaded one is where `ldd` finds libQt6Core. Returns None, after a
+    notice, when one of them cannot be found (no `qt` entry, no qmake, no ldd).
+    """
+    conf = checkout / ".xmake" / "linux" / platform.machine() / "xmake.conf"
+    qt = configured_qt(conf.read_text()) if conf.is_file() else None
+    qmake = Path(qt) / "bin" / "qmake" if qt else None
+    if not qmake or not qmake.is_file() or not shutil.which("ldd"):
+        print(f"Notice: cannot check which Qt {binary} loads (configured Qt: {qt or 'none found in ' + str(conf)}).")
+        return None
+    # Where the configured Qt keeps its libraries, and where the program finds QtCore.
+    expected = subprocess.run([str(qmake), "-query", "QT_INSTALL_LIBS"], capture_output=True, text=True).stdout.strip()
+    loaded = loaded_qt_core(subprocess.run(["ldd", str(binary)], capture_output=True, text=True).stdout)
+    if loaded and expected and Path(loaded).resolve().parent == Path(expected).resolve():
+        return None
+    return (f"{binary} loads {loaded or 'no libQt6Core'}, but xmake configured the Qt in {qt} "
+            f"(libraries in {expected or '?'}).")
+
+
+def configured_qt(conf_text):
+    """The Qt folder in the text of an xmake.conf (the line `qt = "<folder>",`); None when there is none."""
+    match = re.search(r'^\s*qt\s*=\s*"([^"]*)"', conf_text, re.MULTILINE)
+    return match.group(1) if match else None
+
+
+def loaded_qt_core(ldd_output):
+    """The file libQt6Core resolves to in `ldd` output; None when it is missing or not found."""
+    match = re.search(r"^\s*libQt6Core\.so\S*\s*=>\s*(/\S+)", ldd_output, re.MULTILINE)
+    return match.group(1) if match else None
 
 
 def _build_windows(mode, checkout, env):

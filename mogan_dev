@@ -57,7 +57,8 @@ def _dispatch(args):
             if args.reset:
                 reset_src_to_stack()
             check_src_matches_stack(args.allow_dirty)
-        build(args.mode, checkout, args.clean)
+        # --reset starts from nothing: no build output of the earlier state of src/ survives.
+        build(args.mode, checkout, args.clean or args.reset)
     elif args.command == "configure":
         configure_windows()
     elif args.command == "worktree":
@@ -133,7 +134,8 @@ def _parser():
                         "Windows: installs into <checkout>\\build\\dist-<mode>. Logs go to .temp/xmake/build.log.")
     build_cmd.add_argument("mode", nargs="?", default=DEFAULT_MODE, help="release, releasedbg or debug (Linux only) "
                            f"(default: {DEFAULT_MODE})")
-    build_cmd.add_argument("--clean", action="store_true", help="force a full reconfigure (Linux)")
+    build_cmd.add_argument("--clean", action="store_true", help="first delete everything xmake made in the checkout: its configuration (.xmake/) and build folder "
+                           "(objects, caches, the project's own packages); ~/.xmake stays")
     where = build_cmd.add_mutually_exclusive_group()
     where.add_argument("--checkout", default=str(SRC), help="checkout to build (default: src/)")
     where.add_argument("--build", metavar="NAME", help="make the named build NAME of changes/builds in the worktree "
@@ -144,7 +146,7 @@ def _parser():
                        "apply`)")
     state.add_argument("--reset", action="store_true", help="first make src/ what the patch stack describes: put "
                        "uncommitted changes and untracked files in the git stash, then `stack apply --discard` (drops "
-                       "unexported commits; `git reflog main` keeps them)")
+                       "unexported commits; `git reflog main` keeps them); implies --clean")
 
     command("run", "start the built Mogan", RUN_HELP)
     command("configure", "Windows only: configure src/ without building", "Runs xmake's configure step and stops; "
@@ -158,7 +160,7 @@ def _parser():
     wt_build = actions.add_parser("build", help="build a worktree")
     wt_build.add_argument("ref", help="branch or commit given to `worktree add`")
     wt_build.add_argument("mode", nargs="?", default=DEFAULT_MODE, help=f"(default: {DEFAULT_MODE})")
-    wt_build.add_argument("--clean", action="store_true", help="force a full reconfigure (Linux)")
+    wt_build.add_argument("--clean", action="store_true", help="first delete everything xmake made in the worktree (see build --clean)")
     wt_remove = actions.add_parser("remove", help="delete a worktree and its build output (the branch stays)")
     wt_remove.add_argument("ref", help="branch or commit given to `worktree add`")
     wt_remove.add_argument("--force", action="store_true", help="discard uncommitted changes")
